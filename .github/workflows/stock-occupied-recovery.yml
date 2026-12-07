@@ -39,7 +39,26 @@ jobs:
           set -euo pipefail
           df -B1 "$RUNNER_TEMP" | tail -1 | awk '{if ($4 < 12884901888) exit 1; print "Available disk bytes:",$4}'
           nproc
-          cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max
+          python - <<'PYLIMITS'
+          import os
+          from pathlib import Path
+          root = Path("/sys/fs/cgroup")
+          if not (root/"cgroup.controllers").is_file():
+              raise SystemExit("Required cgroup v2 mount unavailable")
+          relative = next(x[3:] for x in Path("/proc/self/cgroup").read_text().splitlines() if x.startswith("0::"))
+          group = root / relative.lstrip("/")
+          if not group.is_dir():
+              raise SystemExit("Cannot resolve the process cgroup")
+          print("CPU affinity count:", len(os.sched_getaffinity(0)))
+          print(next(x for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))
+          for node in (group, *group.parents):
+              for key in ("cpu.max", "memory.max"):
+                  limit = node/key
+                  if limit.is_file():
+                      print(key, limit.read_text().strip())
+              if node == root:
+                  break
+          PYLIMITS
           python bundle_fetch.py
           python bundle_dependencies.py
           python bundle_stage.py "$RUNNER_TEMP"
