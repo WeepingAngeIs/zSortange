@@ -1,0 +1,3 @@
+{"filename": "NomNomUwU-1.21.1-neoforge-0.1.0-beta.6.jar", "bytes": 131154, "sha256": "de609a8b24938c486ce93e09aed165650acc8e58dc4d77b7df8de685f0379879", "sides": ["client", "server"]}
+{"filename": "inventory-flow-neoforge-1.21.1-0.1.0-beta.2-ui.1.jar", "bytes": 89010, "sha256": "eb600446b5c29c95ab22acc24646d002ef24a7899cf4ea7835a5712285b88956", "sides": ["client"]}
+{"filename": "same-recipe-conflict-fixer-1.21.1-neoforge-0.1.0-beta.1.jar", "bytes": 63439, "sha256": "29bcc203730a4a818f56726ff917f1eb137384a7355bbcf5967644749f251246", "sides": ["client", "server"]}

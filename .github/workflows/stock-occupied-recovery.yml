@@ -1,4 +1,4 @@
-name: Exact Unyielding bundle native join
+name: Inventory and recipe batch native join
 on:
   push:
     branches: [experiment/rosecourt-stock-check]
@@ -13,10 +13,25 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /fixtures/backpack-history/bundle_join.py
+            /fixtures/backpack-history/bundle_capacity.py
+            /fixtures/backpack-history/bundle_dependencies.py
+            /fixtures/backpack-history/bundle_verify.py
+            /fixtures/backpack-history/bundle_fetch.py
+            /fixtures/backpack-history/bundle_stage.py
+            /fixtures/backpack-history/bundle_scope.py
+            /fixtures/backpack-history/inventory-batch.jsonl
+            /fixtures/backpack-history/bundle-inputs/NomNomUwU-1.21.1-neoforge-0.1.0-beta.6.jar
+            /fixtures/backpack-history/bundle-inputs/inventory-flow-neoforge-1.21.1-0.1.0-beta.2-ui.1.jar
+            /fixtures/backpack-history/bundle-inputs/same-recipe-conflict-fixer-1.21.1-neoforge-0.1.0-beta.1.jar
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: WeepingAngeIs/Server-Jars
           ref: 411857009b8e05f606bb0b5b70648dcce8a9623b
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/client249/launch.py
           path: reviewed-upstream
           persist-credentials: false
       - name: Verify the hosted runtime
@@ -59,10 +74,9 @@ jobs:
               if node == root:
                   break
           PYLIMITS
-          python bundle_fetch.py
+          cp inventory-batch.jsonl bundle-manifest.jsonl
           python bundle_dependencies.py
           python bundle_stage.py "$RUNNER_TEMP"
-          python bundle_assets.py
           server="$RUNNER_TEMP/pack249-server"
           cd "$server"
           curl --fail --silent --show-error --location --retry 3 -o installer.jar https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.249/neoforge-21.1.249-installer.jar
