@@ -1,4 +1,4 @@
-name: Remaining Bundle Mods native batches
+name: Cobblemon native startup diagnostic
 on:
   push:
     branches: [experiment/rosecourt-stock-check]
@@ -19,26 +19,6 @@ jobs:
               /fixtures/backpack-history/bundle-inputs/Raid-Den-Keeper-Controls-1.21.1-neoforge-0.1.0-beta.3.jar
               /fixtures/backpack-history/bundle-inputs/cobblemon-reactive-music-presets-0.1.0-beta.5.jar
               /fixtures/backpack-history/bundle-inputs/unyielding-dex-0.1.0-test.3.jar
-          - batch: Origins
-            inputs: |
-              /fixtures/backpack-history/bundle-inputs/Anyas-True-Origins-1.21.1-0.3.0-dolphin-delivery-candidate.jar
-          - batch: Interface
-            inputs: |
-              /fixtures/backpack-history/bundle-inputs/Viewpoint-Figura-Support-Studio-1.21.1-neoforge-0.1.0-beta.2.jar
-              /fixtures/backpack-history/bundle-inputs/intelligent-interface-manager-1.21.1-0.1.0-test.65ec65c120cf.jar
-              /fixtures/backpack-history/bundle-inputs/the-menu-works-neoforge-1.21.1-0.3.0-beta.4.jar
-          - batch: Operations
-            inputs: |
-              /fixtures/backpack-history/bundle-inputs/Server-Restart-Studio-1.21.1-neoforge-0.1.0-beta.3.jar
-              /fixtures/backpack-history/bundle-inputs/cu-server-fixes-1.0.3-reconstructed-baseline.jar
-          - batch: Combat
-            inputs: |
-              /fixtures/backpack-history/bundle-inputs/Enhancement-Forge-1.21.1-0.1.0-nf21.1.249.jar
-              /fixtures/backpack-history/bundle-inputs/stellar-mobs-0.1.0-test.7.jar
-          - batch: Items
-            inputs: |
-              /fixtures/backpack-history/bundle-inputs/Loot-and-Recipe-Manager-1.21.1-neoforge-0.1.0-beta.3.jar
-              /fixtures/backpack-history/bundle-inputs/carryeverything-0.1.0-alpha.2-neoforge-21.1.249.jar
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     steps:

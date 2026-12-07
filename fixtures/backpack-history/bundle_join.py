@@ -1,4 +1,5 @@
 """One offline native join in the reviewed pack-custody scope."""
+import re
 import os
 import shutil
 import socket
@@ -8,6 +9,27 @@ import sys
 import time
 from pathlib import Path
 from bundle_capacity import GIB, check_capacity
+
+
+def report_exit(role, code, paths):
+    classes = ("ModLoadingException", "ModLoadingIssue", "NoClassDefFoundError", "ClassNotFoundException", "NoSuchMethodError", "NoSuchFieldError", "ExceptionInInitializerError", "MixinApplyError", "InvalidMixinException", "InjectionError", "IllegalStateException", "IllegalArgumentException", "OutOfMemoryError", "RuntimeException", "NullPointerException", "UnsupportedClassVersionError", "InvalidInjectionException", "JsonParseException", "FileNotFoundException", "KotlinReflectionNotSupportedError")
+    mods = ("cobblemon", "cobblemonraiddens", "asymmetricbattles", "geckolib", "cloth_config", "kotlinforforge", "easier_cobblemon_starter", "raid_den_keeper_controls", "cobblemon_reactive_music_presets", "unyielding_dex")
+    print(f"Early exit role={role} code={code}", flush=True)
+    for path in paths:
+        if not path.is_file():
+            continue
+        with path.open("rb") as stream:
+            stream.seek(max(0, path.stat().st_size - 524288))
+            lines = stream.read(524288).decode("utf-8", "replace").splitlines()
+        seen = set()
+        for line in lines:
+            if not re.search(r"exception|error|caused by|failure|mod id:|failed|requires|missing|mixin", line, re.I):
+                continue
+            kinds = tuple(c for c in classes if re.search(r"\b" + c + r"\b", line))
+            ids = tuple(m for m in mods if re.search(r"\b" + m + r"\b", line, re.I))
+            if (kinds or ids) and (kinds, ids) not in seen and len(seen) < 24:
+                seen.add((kinds, ids))
+                print("Diagnostic classes=" + ",".join(kinds) + " mod_ids=" + ",".join(ids), flush=True)
 
 
 def run():
@@ -42,7 +64,13 @@ def run():
             check_capacity(group, scratch, GIB, GIB)
             if predicate():
                 return
-            if any(p.poll() is not None for p in processes):
+            for index, process in enumerate(processes):
+                if process.poll() is None:
+                    continue
+                root = server if index == 0 else client
+                paths = [log if index == 0 else scratch / "bundle-client.log", root / "logs/latest.log"]
+                paths.extend(sorted((root / "crash-reports").glob("crash-*.txt"))[-1:])
+                report_exit("server" if index == 0 else "client", process.returncode, paths)
                 raise RuntimeError("Game process exited before checkpoint")
             time.sleep(0.25)
         raise RuntimeError("Timed out at native checkpoint")
