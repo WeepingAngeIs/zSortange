@@ -1,4 +1,4 @@
-name: Base Cobblemon native control
+name: Isolate Cobblemon companions and raid stack
 on:
   push:
     branches: [experiment/rosecourt-stock-check]
@@ -13,7 +13,14 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - batch: CobblemonBase
+          - batch: Companions
+            inputs: |
+              /fixtures/backpack-history/bundle-inputs/Easier-Cobblemon-Starter-0.1.0-beta.4.jar
+              /fixtures/backpack-history/bundle-inputs/cobblemon-reactive-music-presets-0.1.0-beta.5.jar
+              /fixtures/backpack-history/bundle-inputs/unyielding-dex-0.1.0-test.3.jar
+          - batch: Raid
+            inputs: |
+              /fixtures/backpack-history/bundle-inputs/Raid-Den-Keeper-Controls-1.21.1-neoforge-0.1.0-beta.3.jar
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     steps:
@@ -30,6 +37,7 @@ jobs:
             /fixtures/backpack-history/bundle_stage.py
             /fixtures/backpack-history/bundle_scope.py
             /fixtures/backpack-history/bundle-manifest.jsonl
+            ${{ matrix.inputs }}
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: WeepingAngeIs/Server-Jars
@@ -83,7 +91,7 @@ jobs:
           python - <<'PYBATCH'
           import json, os
           from pathlib import Path
-          groups = {"CobblemonBase":{"Cobblemon-neoforge-1.8.4+1.21.1.jar":["client","server"],"kotlinforforge-5.12.0-all.jar":["client","server"]}}
+          groups = {"Companions":{"Cobblemon-neoforge-1.8.4+1.21.1.jar":["client","server"],"kotlinforforge-5.12.0-all.jar":["client","server"],"Easier-Cobblemon-Starter-0.1.0-beta.4.jar":["client","server"],"cobblemon-reactive-music-presets-0.1.0-beta.5.jar":["client","server"],"unyielding-dex-0.1.0-test.3.jar":["client"]},"Raid":{"Cobblemon-neoforge-1.8.4+1.21.1.jar":["client","server"],"Raid-Den-Keeper-Controls-1.21.1-neoforge-0.1.0-beta.3.jar":["server"],"asymmetricbattles-neoforge-1.4.2-1.21.1.jar":["client","server"],"cloth-config-15.0.140-neoforge.jar":["client","server"],"cobblemonraiddens-neoforge-0.14.2-1.21.1.jar":["client","server"],"geckolib-neoforge-1.21.1-4.9.3.jar":["client","server"],"kotlinforforge-5.12.0-all.jar":["client","server"]}}
           selected = groups[os.environ["BUNDLE_GROUP"]]
           manifest = Path("bundle-manifest.jsonl")
           rows = [json.loads(line) for line in manifest.read_text().splitlines()]
