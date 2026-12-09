@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from bundle_capacity import GIB, check_capacity
+from bundle_capacity import GIB, check_capacity, emit_memory_sample
 
 
 def report_exit(role, code, paths):
@@ -86,10 +86,22 @@ def run():
     (client / "options.txt").write_text("guiScale:2\nrenderDistance:2\nsimulationDistance:2\nmaxFps:30\nenableVsync:false\nonboardAccessibility:false\ntutorialStep:none\n")
     processes = []
     log = scratch / "bundle-server.log"
-    def wait_for(predicate, seconds):
+    def guarded_capacity(phase, required_disk, required_ram):
+        try:
+            check_capacity(group, scratch, required_disk, required_ram)
+        except RuntimeError:
+            emit_memory_sample(group, phase + "_guard")
+            raise
+
+    def wait_for(predicate, seconds, phase):
         deadline = time.monotonic() + seconds
+        next_sample = 0.0
         while time.monotonic() < deadline:
-            check_capacity(group, scratch, GIB, GIB)
+            guarded_capacity(phase, GIB, GIB)
+            now = time.monotonic()
+            if now >= next_sample:
+                emit_memory_sample(group, phase)
+                next_sample = now + 10
             if predicate():
                 return
             for index, process in enumerate(processes):
@@ -108,20 +120,24 @@ def run():
             return marker.encode() in stream.read()
     with log.open("xb") as sout, (scratch/"bundle-client.log").open("xb") as cout:
         try:
-            check_capacity(group, scratch, 2 * GIB, 12 * GIB)
+            guarded_capacity("pre_server_launch", 2 * GIB, 12 * GIB)
+            print("GamePhase=server_startup", flush=True)
             srv = subprocess.Popen(["java","-Xms512m","-Xmx3G","-Dneoforge.readTimeout=180","@libraries/net/neoforged/neoforge/21.1.249/unix_args.txt","nogui"],cwd=server,stdin=subprocess.PIPE,stdout=sout,stderr=subprocess.STDOUT,text=True,start_new_session=True)
             processes.append(srv)
-            wait_for(lambda: tail_contains("Done ("), 1200)
+            wait_for(lambda: tail_contains("Done ("), 1200, "server_startup")
+            print("GamePhase=server_ready", flush=True)
             launch = Path(env["BUNDLE_UPSTREAM"]) / ".github/client249/launch.py"
+            print("GamePhase=client_join", flush=True)
             cli = subprocess.Popen([sys.executable,str(launch),str(client),"--join","127.0.0.1:25565","--name","Visitor"],stdout=cout,stderr=subprocess.STDOUT,start_new_session=True)
             processes.append(cli)
-            wait_for(lambda: tail_contains("Visitor joined the game"), 1200)
+            wait_for(lambda: tail_contains("Visitor joined the game"), 1200, "client_join")
+            print("GamePhase=client_joined", flush=True)
             srv.stdin.write("give Visitor minecraft:amethyst_shard 1\nexecute if items entity Visitor inventory.* minecraft:amethyst_shard run say BUNDLE_ITEM_OK\nexecute if items entity Visitor hotbar.* minecraft:amethyst_shard run say BUNDLE_ITEM_OK\n")
             srv.stdin.flush()
-            wait_for(lambda: tail_contains("[Server] BUNDLE_ITEM_OK"), 60)
+            wait_for(lambda: tail_contains("[Server] BUNDLE_ITEM_OK"), 60, "item_receipt")
             srv.stdin.write("stop\n")
             srv.stdin.flush()
-            wait_for(lambda: srv.poll() == 0, 150)
+            wait_for(lambda: srv.poll() == 0, 150, "clean_shutdown")
             if not tail_contains("All dimensions are saved"):
                 raise RuntimeError("Missing save confirmation")
             windows = subprocess.check_output(["xdotool","search","--onlyvisible","--class","Minecraft"],text=True).split()
