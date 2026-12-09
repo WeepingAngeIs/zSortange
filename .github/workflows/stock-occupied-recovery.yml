@@ -105,8 +105,74 @@ jobs:
         working-directory: fixtures/backpack-history
         run: |
           set -euo pipefail
-          sudo unshare --net -- bash -ec '
+          cat > "$RUNNER_TEMP/BundleHostnameProbe.java" <<'JAVA'
+          import java.net.InetAddress;
+          public class BundleHostnameProbe {
+            public static void main(String[] args) {
+              try {
+                InetAddress.getLocalHost();
+                System.out.println("LOCAL_HOST_RESOLUTION_OK");
+              } catch (java.net.UnknownHostException e) {
+                System.out.println("LOCAL_HOST_RESOLUTION_FAILED UnknownHostException");
+                System.exit(11);
+              } catch (SecurityException e) {
+                System.out.println("LOCAL_HOST_RESOLUTION_FAILED SecurityException");
+                System.exit(12);
+              } catch (Throwable e) {
+                System.out.println("LOCAL_HOST_RESOLUTION_FAILED OtherException");
+                System.exit(13);
+              }
+            }
+          }
+          JAVA
+          sudo unshare --net --mount -- bash -ec '
             ip link set lo up
+            mount --make-rprivate /
+            probe_local_host() {
+              local output status
+              set +e
+              output=$(setpriv --reuid "$1" --regid "$2" --init-groups env -i HOME="$3" PATH="$4" JAVA_HOME="$5" RUNNER_TEMP="$6" "$5/bin/java" -Xms16m -Xmx64m "$6/BundleHostnameProbe.java" 2>/dev/null)
+              status=$?
+              set -e
+              if [[ "$status" -eq 0 && "$output" == "LOCAL_HOST_RESOLUTION_OK" ]]; then
+                return 0
+              fi
+              case "$output" in
+                "LOCAL_HOST_RESOLUTION_FAILED UnknownHostException")
+                  echo "Isolated hostname lookup failed: UnknownHostException"
+                  return 1
+                  ;;
+                "LOCAL_HOST_RESOLUTION_FAILED SecurityException")
+                  echo "Isolated hostname lookup failed: SecurityException"
+                  return 1
+                  ;;
+                "LOCAL_HOST_RESOLUTION_FAILED OtherException")
+                  echo "Isolated hostname lookup failed: OtherException"
+                  return 1
+                  ;;
+                *)
+                  echo "Hostname probe did not produce an allowlisted result"
+                  return 2
+                  ;;
+              esac
+            }
+            if probe_local_host; then
+              echo "Isolated hostname resolution passed before any mapping"
+            else
+              probe_status=$?
+              if [[ "$probe_status" -ne 1 ]]; then
+                exit "$probe_status"
+              fi
+              runner_hostname="$(hostname)"
+              if [[ ! "$runner_hostname" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$ ]]; then
+                echo "Runner hostname cannot be safely mapped"
+                exit 1
+              fi
+              printf "127.0.0.1 localhost %s\n::1 localhost %s\n" "$runner_hostname" "$runner_hostname" > "$6/fixture-hosts" 2>/dev/null || { echo "Could not prepare fixture-local hosts map"; exit 1; }
+              mount --bind "$6/fixture-hosts" /etc/hosts >/dev/null 2>&1 || { echo "Could not apply fixture-local hosts map"; exit 1; }
+              echo "Applied fixture-local loopback hostname mapping"
+              probe_local_host || { echo "Fixture-local hostname resolution did not pass"; exit 1; }
+              echo "Isolated hostname resolution passed after mapping"
+            fi
             exec setpriv --reuid "$1" --regid "$2" --init-groups env -i HOME="$3" PATH="$4" JAVA_HOME="$5" RUNNER_TEMP="$6" BUNDLE_UPSTREAM="$7" GITHUB_ACTIONS=true RUNNER_ENVIRONMENT=github-hosted GITHUB_JOB=pack-custody GITHUB_REPOSITORY=WeepingAngeIs/zSortange GITHUB_RUN_ID="$8" GITHUB_RUN_ATTEMPT="$9" LIBGL_ALWAYS_SOFTWARE=true ALSOFT_DRIVERS=null xvfb-run -a -s "-screen 0 854x480x24" python bundle_scope.py bundle_join.py
           ' bash "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$JAVA_HOME" "$RUNNER_TEMP" "$BUNDLE_UPSTREAM" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
-
