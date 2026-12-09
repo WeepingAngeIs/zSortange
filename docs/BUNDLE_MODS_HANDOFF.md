@@ -2,7 +2,52 @@
 
 Updated 2026-12-09 UTC. This is the continuation point, not a release or a full-pack pass. This branch is documentation only. Do not use it to launch tests.
 
-## Goal and boundaries
+## Latest continuation: exact required-dependency package
+
+Anya stopped the former Bundle Mods GitHub Runner Handoff chat. Do not restart it, retry the 360-JAR job, or resume the historical hostname/cold-title investigations below automatically. The current task is one native startup/join/save check for all 16 exact Bundle Mods plus Dolphin and only their required pinned providers.
+
+### Exact package and preparation
+
+- Package: **24 distinct external JARs**, **23 client / 22 server**, **170,504,964 bytes** in the union.
+- All 16 Bundle targets and the sole Dolphin candidate retain their exact previously verified hashes. The seven external providers are Cobblemon 1.8.4, Raid Dens 0.14.2, Asymmetric Battles 1.4.2, Cloth Config 15.0.140, GeckoLib 4.9.3, Kotlin for Forge 5.12.0, and NeoOrigins 2.2.27.
+- [Exact 24-JAR manifest](https://github.com/WeepingAngeIs/zSortange/blob/4dc780cba5424f5d2a000620035ab273bd7afa94/fixtures/backpack-history/bundle-manifest.jsonl), SHA-256 `2d759a5afc4d4368731de06116dc6a02dbdad9d9a89b80db191db6ee14da8321`.
+- Static reconciliation covers 58 client / 56 server required-provider and language-loader edges: no missing required provider, unsatisfied declared version range, duplicate outer mod ID, or present declared incompatibility. Inputs remain Minecraft 1.21.1 / NeoForge 21.1.249 / Java 21.
+- Standalone Cloth Config retains its approved exact `65e722e0…` hash. The same-version embedded alternatives are not silently substituted; actual runtime Jar-in-Jar selection was not observed before failure.
+- The 17 custom input files were already public in the existing fixture. The seven dependency files use the existing frozen public source catalog. No JAR, user configuration, private input, Figura model or credential was newly uploaded.
+- [Independent workflow](https://github.com/WeepingAngeIs/zSortange/blob/4dc780cba5424f5d2a000620035ab273bd7afa94/.github/workflows/bundle-required-deps-native.yml) on `experiment/bundle-required-deps-native-check`; commit `4dc780cba5424f5d2a000620035ab273bd7afa94`.
+- Only the new workflow, selected manifest and manifest-audit assertions changed from harness base `4c40d40d647502e0aa955e3fcc96ad5dba2a29ce`. Join, scope, capacity and scope-probe scripts are unchanged. The job retains the 3 GiB server / 7 GiB client caps, 13 GiB shared game limit, 1 GiB reserve, loopback-only network namespace, fresh synthetic world and sanitized diagnostics. Neither the raid branch nor the 360-JAR branch was changed.
+- Exactly one new standard public `ubuntu-24.04` Actions job was triggered: [run 48431697385](https://github.com/WeepingAngeIs/zSortange/actions/runs/48431697385), [job 148759715432](https://github.com/WeepingAngeIs/zSortange/actions/runs/48431697385/job/148759715432).
+
+### Verified hosted result
+
+The job completed **failure**, attempt **1**, at the exact commit above. The preparation passed; the server stopped before readiness.
+
+| Phase | Observed result |
+| --- | --- |
+| Hosted runtime | Passed; OpenJDK `21.0.13.1` |
+| Exact input verification | All 24 filenames, byte counts and SHA-256 pins passed; no missing input |
+| Required providers and outer mod IDs | Both sides passed with `missing=[]` and `duplicate_outer_ids={}` |
+| Side staging | Client: 23 JARs / 170,486,781 bytes; server: 22 JARs / 170,205,319 bytes |
+| Pinned Minecraft / NeoForge installation and post-stage capacity | Passed |
+| Server startup | Only `GamePhase=server_startup` was reached; `Early exit role=server code=0` before readiness |
+| Separate native client join and item receipt | Not reached |
+| Clean save and shutdown | Not verified |
+
+The bounded diagnostics included `ClassNotFoundException` and `NullPointerException`, the latter on a record associated with `cobblemon`. Other records named `geckolib` and `asymmetricbattles` without establishing a separate exception. The captured frames begin with `java.net.InetAddress#getLocalHost`, Log4j `NetUtils#getLocalHostname` / `LoggerContext`, and continue through launch initialization. **No failing mod method or explicit fatal cause chain was retained.** Those logging frames cannot be assigned as the cause of the Cobblemon exception marker, and this result does not prove which mod or provider caused the exit.
+
+The reserve guard did **not** stop the job. Across 25 samples, minimum available memory was **11,677,360,128 bytes**, minimum free disk was **92,983,939,072 bytes**, maximum game-group RSS was **2,181,709,824 bytes**, and maximum swap was **0**. There was no retained JVM OOM marker. This is a server-startup failure with incomplete cause evidence, not an observed full-pack capacity stop.
+
+### Next step and scope
+
+The exact package is now hash-verified and staged on the hosted runner. The immediate blocker is **server startup before readiness**, with insufficient sanitized evidence to name the failing method.
+
+The smallest concrete next step is a failure-diagnostic correction on this isolated required-dependency fixture: retain the final mod-loading exception's bounded cause chain and first relevant mod class/method frame, keeping exception-to-frame associations. The current [`report_exit` implementation](https://github.com/WeepingAngeIs/zSortange/blob/4dc780cba5424f5d2a000620035ab273bd7afa94/fixtures/backpack-history/bundle_join.py) scans records in order and shares one 16-frame budget across all examined logs, so earlier logging frames can consume the budget. Any correction must preserve the class/method-only sanitization and omit messages, paths, raw logs and configuration data.
+
+No diagnostic change or second run was made in this continuation. Keep all 24 pins, side assignments and memory safeguards fixed for any separately authorized follow-up. Do not restart the former chat, retry the 360-JAR job, revive hostname/cold-title probes, swap dependency hashes, or use additional capacity experiments to investigate this startup exit.
+
+This is the required-dependency package only. It does not certify the 360-JAR Unyielding pack, TEST variants, optional integration behavior, CU parity with absent optional mods, or raid gameplay. Do not substitute another hash or repeat this exact job without a new reason.
+
+## Long-term goal and boundaries
 
 Get the exact 16 Bundle Mods plus Dolphin working together against the intended Unyielding pack. Use standard free GitHub Actions on the existing approved isolated test fixture, Minecraft 1.21.1, NeoForge 21.1.249, Java 21, exact artifact hashes and sides, fresh synthetic worlds, and at least 1 GiB RAM headroom. No Figura models, credentials, raw private pack/config/log uploads, local gameplay runs, live changes, release, or merge.
 
@@ -14,7 +59,7 @@ Get the exact 16 Bundle Mods plus Dolphin working together against the intended 
 - [Both isolation jobs](https://github.com/WeepingAngeIs/zSortange/actions/runs/48381117281): the same failing roster minus only Raid Dens passed; Cobblemon + Kotlin + Asymmetric Battles also passed. Both verified native client join, item receipt, and saved shutdown. This implicates Raid Dens or its interaction in that fixture, not a universal incompatibility.
 - [Keeper verification write-up](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/4683e5eb587b7eff3ce121aba9ba8bf74dc735b2/docs/adventure-verification.md) and [matching six dependency hashes](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/4683e5eb587b7eff3ce121aba9ba8bf74dc735b2/docs/dependency-provenance.json). The no-Keeper native baseline passed its seven cases; the overall run failed in a later, separate adventure phase. It also used Carry On and explicitly disabled natural den generation. Do not infer this establishes the same full-pack fixture.
 
-## In flight
+## Earlier investigations (historical; do not resume automatically)
 
 1. **Raid startup:** The one-setting comparison [run 48404995301](https://github.com/WeepingAngeIs/zSortange/actions/runs/48404995301/job/148664690934) staged the same six pinned JARs and sides; seeding only `enable_spawning=false` did not reach server readiness. The six-JAR default-config run [48408252326](https://github.com/WeepingAngeIs/zSortange/actions/runs/48408252326/job/148676405634) verified its pins with no missing dependencies or duplicate IDs, then exited with code 0 before server readiness. No client joined. Its sanitized output contained `NullPointerException` and `ClassNotFoundException`, with `InetAddress#getLocalHost`, Log4j `NetUtils#getLocalHostname` / `LoggerContext`, and NeoForge `CommonLaunchHandler#preLaunch` frames. No Cobblemon method or explicit cause chain was retained. The failure-only diagnostic keeps class and method names without raw log lines or paths ([fixture commit](https://github.com/WeepingAngeIs/zSortange/commit/5f8e3937b0ec01cad403625a9c6f8bd51ee3a23c)).
   
@@ -45,6 +90,6 @@ The cited [Dex run 46820798124](https://github.com/WeepingAngeIs/zUnyielding-Dex
 
 **Blocker:** the first blocked phase is cold client startup to a verified settled title, followed by a reliable local connect after server boot. The approved bundle harness cannot perform or verify that sequence without adding a new probe or guessing UI interaction. Therefore no cold-title-first Actions run was dispatched. This is a harness-capability blocker, not a new runtime failure or a compatibility result. The 7 GiB run 4 remains the latest full-bundle evidence: the server became ready, then the reserve guard stopped client loading before join. A reviewed, in-scope title-ready and local-connect path is required before this comparison can run. TEST remains outside this Main-derived fixture.
 
-## Finish line
+## Prior full-pack finish line (historical)
 
 The previous smaller batches covered **15 of 16 targets plus Dolphin** in native joins, not all together. Full-bundle run [48426934688](https://github.com/WeepingAngeIs/zSortange/actions/runs/48426934688) tested the scoped client `-Xmx7G` change. Server readiness passed, but the 1 GiB guard stopped the client during join loading with only 253,952 bytes of reserve shortfall. Client join, item receipt, clean save/exit, and raid gameplay remain unverified. The lower configured cap did not produce a meaningful observed memory margin. The requested cold-title-first comparison was not dispatched because the approved harness lacks a title-ready-to-local-connect path; the Dex reference relies on a separate test-only probe outside this fixture.
