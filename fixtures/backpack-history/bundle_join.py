@@ -126,7 +126,22 @@ def run():
             processes.append(srv)
             wait_for(lambda: tail_contains("Done ("), 1200, "server_startup")
             print("GamePhase=server_ready", flush=True)
-            launch = Path(env["BUNDLE_UPSTREAM"]) / ".github/client249/launch.py"
+            source_launch = Path(env["BUNDLE_UPSTREAM"]) / ".github/client249/launch.py"
+            source_text = source_launch.read_text(encoding="utf-8")
+            original_heap = '"-Xmx9G" if args.join else "-Xmx11G"'
+            scoped_heap = '"-Xmx7G" if args.join else "-Xmx11G"'
+            if source_text.count(original_heap) != 1:
+                raise RuntimeError("Pinned launcher heap expression did not match")
+            launch = scratch / "bundle-smoke-client-launch.py"
+            if launch.exists():
+                raise RuntimeError("Expected a fresh scoped launcher copy")
+            scoped_text = source_text.replace(original_heap, scoped_heap, 1)
+            if scoped_text.replace(scoped_heap, original_heap, 1) != source_text:
+                raise RuntimeError("Scoped launcher copy contains an unexpected change")
+            launch.write_text(scoped_text, encoding="utf-8")
+            if launch.read_text(encoding="utf-8") != scoped_text or original_heap in scoped_text or scoped_text.count(scoped_heap) != 1:
+                raise RuntimeError("Scoped client heap override verification failed")
+            print("ClientHeapCapGiB=7", flush=True)
             print("GamePhase=client_join", flush=True)
             cli = subprocess.Popen([sys.executable,str(launch),str(client),"--join","127.0.0.1:25565","--name","Visitor"],stdout=cout,stderr=subprocess.STDOUT,start_new_session=True)
             processes.append(cli)
