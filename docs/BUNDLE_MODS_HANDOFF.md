@@ -17,7 +17,7 @@ Get the exact 16 Bundle Mods plus Dolphin working together against the intended 
 ## In flight
 
 1. **Raid startup:** [the matched comparison](https://github.com/WeepingAngeIs/zSortange/actions/runs/48404995301/job/148664690934) staged the six exact JARs, but the dedicated server did not reach readiness and no client joined. Setting only `enable_spawning=false` did not fix startup. Do not rerun that change. Next, compare startup prerequisites against the known-good fixture and recover the relevant exception frames without publishing raw logs. Test only a verified, meaningful difference, with the same target hashes.
-2. **Full-pack preflight:** reconcile target hashes and side placement with existing exact receipts and find an authorized way to stage any remaining inputs privately. Do not substitute similarly named public builds or publish private inputs to get the runner unstuck. Keep this separate from the raid comparison.
+2. **Full-pack preflight:** the [frozen Main-derived manifest](https://github.com/WeepingAngeIs/zSortange/blob/1aec522ef4d0c43967ca4ac3cbba16e55357439d/fixtures/backpack-history/bundle-manifest.jsonl) has 360 exact pins. The preflight found existing public copies matching all 16 Bundle Mods and Dolphin, so this candidate does not need any new file exposure. Next: prepare a separate full-pack workflow, map the recorded operator-client and optional-server entries to the selected sides (359 client / 299 server), and verify staged hashes before the first same-runner boot and join. That run has not happened. TEST has different exact inputs and is not covered by this route; do not silently substitute Main for TEST.
 
 ## Finish line
 
