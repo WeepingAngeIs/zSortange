@@ -1,0 +1,179 @@
+name: Exact Bundle Mods required-dependency join
+on:
+  push:
+    branches: [experiment/bundle-required-deps-native-check]
+permissions:
+  contents: read
+jobs:
+  pack-custody:
+    if: github.repository == 'WeepingAngeIs/zSortange' && github.event.repository.private == false
+    name: 16 Bundle Mods plus Dolphin and required providers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /fixtures/backpack-history/bundle_join.py
+            /fixtures/backpack-history/bundle_capacity.py
+            /fixtures/backpack-history/bundle_dependencies.py
+            /fixtures/backpack-history/bundle_verify.py
+            /fixtures/backpack-history/bundle_fetch.py
+            /fixtures/backpack-history/bundle_stage.py
+            /fixtures/backpack-history/bundle_scope.py
+            /fixtures/backpack-history/bundle_scope_probe.py
+            /fixtures/backpack-history/bundle_manifest_audit.py
+            /fixtures/backpack-history/bundle-manifest.jsonl
+            /fixtures/backpack-history/bundle-inputs/Anyas-True-Origins-1.21.1-0.3.0-dolphin-delivery-candidate.jar
+            /fixtures/backpack-history/bundle-inputs/Easier-Cobblemon-Starter-0.1.0-beta.4.jar
+            /fixtures/backpack-history/bundle-inputs/Enhancement-Forge-1.21.1-0.1.0-nf21.1.249.jar
+            /fixtures/backpack-history/bundle-inputs/Loot-and-Recipe-Manager-1.21.1-neoforge-0.1.0-beta.3.jar
+            /fixtures/backpack-history/bundle-inputs/NomNomUwU-1.21.1-neoforge-0.1.0-beta.6.jar
+            /fixtures/backpack-history/bundle-inputs/Raid-Den-Keeper-Controls-1.21.1-neoforge-0.1.0-beta.3.jar
+            /fixtures/backpack-history/bundle-inputs/Server-Restart-Studio-1.21.1-neoforge-0.1.0-beta.3.jar
+            /fixtures/backpack-history/bundle-inputs/Viewpoint-Figura-Support-Studio-1.21.1-neoforge-0.1.0-beta.2.jar
+            /fixtures/backpack-history/bundle-inputs/carryeverything-0.1.0-alpha.2-neoforge-21.1.249.jar
+            /fixtures/backpack-history/bundle-inputs/cobblemon-reactive-music-presets-0.1.0-beta.5.jar
+            /fixtures/backpack-history/bundle-inputs/cu-server-fixes-1.0.3-reconstructed-baseline.jar
+            /fixtures/backpack-history/bundle-inputs/intelligent-interface-manager-1.21.1-0.1.0-test.65ec65c120cf.jar
+            /fixtures/backpack-history/bundle-inputs/inventory-flow-neoforge-1.21.1-0.1.0-beta.2-ui.1.jar
+            /fixtures/backpack-history/bundle-inputs/same-recipe-conflict-fixer-1.21.1-neoforge-0.1.0-beta.1.jar
+            /fixtures/backpack-history/bundle-inputs/stellar-mobs-0.1.0-test.7.jar
+            /fixtures/backpack-history/bundle-inputs/the-menu-works-neoforge-1.21.1-0.3.0-beta.4.jar
+            /fixtures/backpack-history/bundle-inputs/unyielding-dex-0.1.0-test.3.jar
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: WeepingAngeIs/Server-Jars
+          ref: 411857009b8e05f606bb0b5b70648dcce8a9623b
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/client249/launch.py
+          path: reviewed-upstream
+          persist-credentials: false
+      - name: Verify the hosted runtime
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "BUNDLE_UPSTREAM=$GITHUB_WORKSPACE/reviewed-upstream" >> "$GITHUB_ENV"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          "$JAVA_HOME/bin/java" -version 2>&1 | grep -E 'version "21[.]'
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth xdotool libgl1-mesa-dri libglx-mesa0 libopenal1 libxrandr2 libxcursor1 libxinerama1
+          python3 -m venv "$RUNNER_TEMP/bundle-venv"
+          "$RUNNER_TEMP/bundle-venv/bin/pip" install -q minecraft-launcher-lib==8.0 python-xlib==0.33
+          echo "$RUNNER_TEMP/bundle-venv/bin" >> "$GITHUB_PATH"
+      - name: Audit roster and pre-download runner capacity
+        working-directory: fixtures/backpack-history
+        run: |
+          set -euo pipefail
+          python bundle_manifest_audit.py
+          python - <<'PYLIMITS'
+          import os
+          import shutil
+          from pathlib import Path
+          from bundle_capacity import GIB, sample_headroom
+          root = Path("/sys/fs/cgroup")
+          controller_file = root / "cgroup.controllers"
+          if not controller_file.is_file():
+              raise SystemExit("Required cgroup v2 mount unavailable")
+          controllers = set(controller_file.read_text().split())
+          if "memory" not in controllers:
+              raise SystemExit("Required cgroup v2 memory controller unavailable")
+          memberships = [line[3:] for line in Path("/proc/self/cgroup").read_text().splitlines() if line.startswith("0::")]
+          if len(memberships) != 1:
+              raise SystemExit("Could not identify the hosted job cgroup")
+          group = root / memberships[0].lstrip("/")
+          if not group.is_dir() or not (group / "memory.max").is_file():
+              raise SystemExit("Hosted job cgroup memory accounting unavailable")
+          scratch = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          free_disk = shutil.disk_usage(scratch).free
+          headroom = sample_headroom(group)
+          print(f"Hosted job cgroup memory.max bytes or max: {(group / 'memory.max').read_text().strip()}")
+          for source, value in headroom.items():
+              print(f"Pre-download {source} available RAM bytes: {value}")
+          limiting_headroom = min(headroom.values())
+          print(f"Pre-download limiting RAM headroom bytes: {limiting_headroom}")
+          print(f"Pre-download available disk bytes: {free_disk}")
+          if free_disk <= 12 * GIB or limiting_headroom < 12 * GIB:
+              raise SystemExit("Pre-download disk or RAM capacity gate did not pass")
+          print("Pre-download runner capacity passed with 1 GiB RAM reserve")
+          PYLIMITS
+      - name: Verify transient game scope before downloads
+        working-directory: fixtures/backpack-history
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -ec '
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups env -i HOME="$3" PATH="$4" RUNNER_TEMP="$5" GITHUB_ACTIONS=true RUNNER_ENVIRONMENT=github-hosted GITHUB_JOB=pack-custody GITHUB_REPOSITORY=WeepingAngeIs/zSortange GITHUB_RUN_ID="$6" GITHUB_RUN_ATTEMPT="$7" python bundle_scope.py bundle_scope_probe.py
+          ' bash "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$RUNNER_TEMP" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+      - name: Verify pinned artifacts, dependencies, IDs and staged sides
+        working-directory: fixtures/backpack-history
+        run: |
+          set -euo pipefail
+          python bundle_fetch.py
+          python bundle_dependencies.py
+          python bundle_stage.py "$RUNNER_TEMP"
+          python - <<'PYSTAGED'
+          import json
+          import os
+          from pathlib import Path
+          rows = [json.loads(line) for line in Path("bundle-manifest.jsonl").read_text(encoding="utf-8-sig").splitlines()]
+          sides = {
+              "client": {"client", "operator client"},
+              "server": {"server", "optional server"},
+          }
+          for side, folder in (("client", "pack249-client-native"), ("server", "pack249-server")):
+              selected = [row for row in rows if sides[side].intersection(row["sides"])]
+              destination = Path(os.environ["RUNNER_TEMP"]) / folder / "mods"
+              staged = list(destination.iterdir())
+              expected_names = {row["filename"] for row in selected}
+              expected_bytes = sum(row["bytes"] for row in selected)
+              actual_names = {path.name for path in staged}
+              actual_bytes = sum(path.stat().st_size for path in staged)
+              if actual_names != expected_names or actual_bytes != expected_bytes:
+                  raise SystemExit("Staged required-dependency side roster or byte total differs from pins")
+              print(f"Staged {side}: {len(staged)} exact JARs, {actual_bytes} bytes")
+          PYSTAGED
+      - name: Install exact Minecraft server and client
+        working-directory: fixtures/backpack-history
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/pack249-server"
+          curl --fail --silent --show-error --location --retry 3 -o installer.jar https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.249/neoforge-21.1.249-installer.jar
+          echo 'd88b448eab73cd65bdf1720844a4828262de30a15fc71bd04dd81acc61c5399a  installer.jar' | sha256sum -c -
+          java -jar installer.jar --installServer > "$RUNNER_TEMP/bundle-install.log" 2>&1
+          echo 'eula=true' > eula.txt
+          python "$BUNDLE_UPSTREAM/.github/client249/launch.py" "$RUNNER_TEMP/pack249-client-native" --install-only > "$RUNNER_TEMP/bundle-client-install.log" 2>&1
+      - name: Verify post-stage capacity before boot
+        working-directory: fixtures/backpack-history
+        run: |
+          set -euo pipefail
+          python - <<'PYCAP'
+          import os
+          import shutil
+          from pathlib import Path
+          from bundle_capacity import GIB, available_bytes
+          root = Path("/sys/fs/cgroup")
+          relative = next(line[3:] for line in Path("/proc/self/cgroup").read_text().splitlines() if line.startswith("0::"))
+          group = root / relative.lstrip("/")
+          scratch = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+          free_disk = shutil.disk_usage(scratch).free
+          headroom = available_bytes(group)
+          print(f"Post-stage available disk bytes: {free_disk}")
+          print(f"Post-stage limiting RAM headroom bytes: {headroom}")
+          if free_disk <= 12 * GIB or headroom < 12 * GIB:
+              raise SystemExit("Post-stage disk or RAM capacity gate did not pass")
+          print("Post-stage capacity passed with 12 GiB disk free and 1 GiB RAM reserve")
+          PYCAP
+      - name: Join the synthetic world and verify inventory
+        working-directory: fixtures/backpack-history
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- bash -ec '
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --init-groups env -i HOME="$3" PATH="$4" JAVA_HOME="$5" RUNNER_TEMP="$6" BUNDLE_UPSTREAM="$7" GITHUB_ACTIONS=true RUNNER_ENVIRONMENT=github-hosted GITHUB_JOB=pack-custody GITHUB_REPOSITORY=WeepingAngeIs/zSortange GITHUB_RUN_ID="$8" GITHUB_RUN_ATTEMPT="$9" LIBGL_ALWAYS_SOFTWARE=true ALSOFT_DRIVERS=null xvfb-run -a -s "-screen 0 854x480x24" python bundle_scope.py bundle_join.py
+          ' bash "$(id -u)" "$(id -g)" "$HOME" "$PATH" "$JAVA_HOME" "$RUNNER_TEMP" "$BUNDLE_UPSTREAM" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+

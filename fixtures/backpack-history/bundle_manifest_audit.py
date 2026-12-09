@@ -1,32 +1,38 @@
-"""Static audit for the frozen Main-derived 360-JAR roster."""
+"""Audit the exact 16 Bundle Mods, Dolphin and required pinned providers."""
+import hashlib
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "bundle-manifest.jsonl"
-ALLOWED_SIDE_LABELS = {"client", "server", "operator client", "optional server"}
+EXPECTED_MANIFEST_SHA256 = "2d759a5afc4d4368731de06116dc6a02dbdad9d9a89b80db191db6ee14da8321"
 
 
 def main():
-    rows = [json.loads(line) for line in MANIFEST.read_text(encoding="utf-8-sig").splitlines()]
+    payload = MANIFEST.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != EXPECTED_MANIFEST_SHA256:
+        raise SystemExit("Required-dependency manifest differs from the reviewed exact closure")
+    rows = [json.loads(line) for line in payload.decode("utf-8").splitlines()]
     names = [row["filename"] for row in rows]
     digests = [row["sha256"] for row in rows]
-    if len(rows) != 360 or len(set(names)) != 360 or len(set(digests)) != 360:
-        raise SystemExit("The frozen full roster must contain 360 unique file and digest pins")
+    if len(rows) != 24 or len(set(names)) != 24 or len(set(digests)) != 24:
+        raise SystemExit("Required closure must contain 24 unique file and digest pins")
     for row in rows:
+        if Path(row["filename"]).name != row["filename"]:
+            raise SystemExit("Unexpected manifest filename")
         if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or not isinstance(row["bytes"], int) or row["bytes"] <= 0:
-            raise SystemExit("The frozen roster contains an invalid size or digest")
-        if not isinstance(row["sides"], list) or not set(row["sides"]) <= ALLOWED_SIDE_LABELS:
-            raise SystemExit("The frozen roster contains an unsupported side label")
-    client = [row for row in rows if {"client", "operator client"}.intersection(row["sides"])]
-    server = [row for row in rows if {"server", "optional server"}.intersection(row["sides"])]
-    operator_client = sum("operator client" in row["sides"] for row in rows)
-    optional_server = sum("optional server" in row["sides"] for row in rows)
-    if (len(client), len(server), operator_client, optional_server) != (359, 299, 3, 2):
-        raise SystemExit("The recorded full-side roster does not match its reviewed counts")
+            raise SystemExit("Required closure contains an invalid size or digest")
+        if not isinstance(row["sides"], list) or not row["sides"] or not set(row["sides"]) <= {"client", "server"} or len(row["sides"]) != len(set(row["sides"])):
+            raise SystemExit("Required closure contains an unsupported or duplicate side label")
+    client = [row for row in rows if "client" in row["sides"]]
+    server = [row for row in rows if "server" in row["sides"]]
+    if (len(client), len(server)) != (23, 22):
+        raise SystemExit("Required closure does not match its reviewed side counts")
     total = sum(row["bytes"] for row in rows)
-    print(f"Manifest pins passed: {len(rows)} unique JARs; client={len(client)}; server={len(server)}; operator_client={operator_client}; optional_server={optional_server}; unique_bytes={total}")
+    if total != 170504964:
+        raise SystemExit("Required closure byte total differs from the reviewed pins")
+    print(f"Required-closure manifest passed: 16 Bundle Mods plus Dolphin; 7 pinned providers; {len(rows)} unique JARs; client={len(client)}; server={len(server)}; unique_bytes={total}")
 
 
 if __name__ == "__main__":
