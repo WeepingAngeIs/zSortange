@@ -1,4 +1,5 @@
 """One offline native join in the reviewed pack-custody scope."""
+import json
 import re
 import os
 import shutil
@@ -54,6 +55,17 @@ def run():
     avatars.mkdir(parents=True, exist_ok=True)
     if any(avatars.iterdir()):
         raise RuntimeError("Expected an empty avatar directory")
+    raid_config = {"enable_spawning": False}
+    for directory in (server, client):
+        config_dir = directory / "config" / "cobblemonraiddens"
+        if config_dir.exists() and any(config_dir.iterdir()):
+            raise RuntimeError("Expected an unseeded raid config directory")
+        config_dir.mkdir(parents=True, exist_ok=True)
+        config_path = config_dir / "common.json5"
+        config_path.write_text(json.dumps(raid_config, indent=2) + "\n", encoding="utf-8")
+        if json.loads(config_path.read_text(encoding="utf-8")) != raid_config:
+            raise RuntimeError("Unexpected seeded raid config")
+    print("Seeded only enable_spawning=false in fresh raid config on both sides", flush=True)
     (server / "server.properties").write_text("online-mode=false\nserver-ip=127.0.0.1\nserver-port=25565\nlevel-name=bundle_smoke\nview-distance=2\nsimulation-distance=2\nenable-query=false\nenable-rcon=false\n")
     (client / "options.txt").write_text("guiScale:2\nrenderDistance:2\nsimulationDistance:2\nmaxFps:30\nenableVsync:false\nonboardAccessibility:false\ntutorialStep:none\n")
     processes = []
