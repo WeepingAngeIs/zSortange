@@ -1,7 +1,7 @@
 import json,hashlib,shutil,sys,zipfile
 from pathlib import Path
 from bundle_fetch import ROOT
-from bundle_verify import verify
+from bundle_verify import side_applies, verify
 
 def stage():
     scratch=Path(sys.argv[1]).resolve(strict=True)
@@ -11,7 +11,7 @@ def stage():
         dest=scratch/folder/"mods"
         dest.mkdir(parents=True,exist_ok=False)
         for r in rows:
-            if side not in r["sides"]: continue
+            if not side_applies(r["sides"], side): continue
             src=ROOT/"bundle-inputs"/r["filename"]
             if not src.exists(): src=ROOT/"verified-cache"/r["filename"]
             target=dest/r["filename"]

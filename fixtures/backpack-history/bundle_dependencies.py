@@ -6,6 +6,7 @@ import tomllib
 import zipfile
 from collections import defaultdict
 from pathlib import Path
+from bundle_verify import side_applies
 
 PLATFORM = {"minecraft", "neoforge", "java"}
 def scan(jar, owner, records, nested=False):
@@ -43,7 +44,7 @@ def run(root):
     if absent:
         raise RuntimeError("Missing exact files: "+", ".join(absent))
     for side in ["client","server"]:
-        declared=[item for row in rows if side in row["sides"] for item in records[row["filename"]]]
+        declared=[item for row in rows if side_applies(row["sides"], side) for item in records[row["filename"]]]
         ids=defaultdict(set)
         for owner,mid,nested,deps in declared:
             if not nested:ids[mid].add(owner)

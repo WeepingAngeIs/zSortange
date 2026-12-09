@@ -7,10 +7,25 @@ import zipfile
 from pathlib import Path
 
 
+
+
+SIDE_LABELS = {
+    "client": frozenset(("client", "operator client")),
+    "server": frozenset(("server", "optional server")),
+}
+
+
+def side_applies(sides, side):
+    if side not in SIDE_LABELS:
+        raise ValueError("Unknown game side")
+    return bool(SIDE_LABELS[side].intersection(sides))
+
+
 def verify(manifest, side, directory):
     rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8-sig").splitlines()]
-    expected = {r["filename"]: r for r in rows if side in r["sides"]}
-    if len(expected) != sum(side in r["sides"] for r in rows):
+    selected = [r for r in rows if side_applies(r["sides"], side)]
+    expected = {r["filename"]: r for r in selected}
+    if len(expected) != len(selected):
         raise ValueError("Duplicate manifest filename")
     if set(expected) != {p.name for p in directory.iterdir()}:
         raise ValueError(f"{side}: staged roster differs from manifest")
