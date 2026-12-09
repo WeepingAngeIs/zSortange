@@ -1,4 +1,4 @@
-name: Raid provider stack control
+name: Raid provider isolation controls
 on:
   push:
     branches: [experiment/rosecourt-stock-check]
@@ -13,7 +13,8 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - batch: RaidProviders
+          - batch: WithoutRaidDens
+          - batch: AsymmetricOnly
     runs-on: ubuntu-24.04
     timeout-minutes: 130
     steps:
@@ -83,7 +84,7 @@ jobs:
           python - <<'PYBATCH'
           import json, os
           from pathlib import Path
-          groups = {"RaidProviders":{"Cobblemon-neoforge-1.8.4+1.21.1.jar":["client","server"],"asymmetricbattles-neoforge-1.4.2-1.21.1.jar":["client","server"],"cloth-config-15.0.140-neoforge.jar":["client","server"],"cobblemonraiddens-neoforge-0.14.2-1.21.1.jar":["client","server"],"geckolib-neoforge-1.21.1-4.9.3.jar":["client","server"],"kotlinforforge-5.12.0-all.jar":["client","server"]}}
+          groups = {"WithoutRaidDens":{"Cobblemon-neoforge-1.8.4+1.21.1.jar":["client","server"],"asymmetricbattles-neoforge-1.4.2-1.21.1.jar":["client","server"],"cloth-config-15.0.140-neoforge.jar":["client","server"],"geckolib-neoforge-1.21.1-4.9.3.jar":["client","server"],"kotlinforforge-5.12.0-all.jar":["client","server"]},"AsymmetricOnly":{"Cobblemon-neoforge-1.8.4+1.21.1.jar":["client","server"],"asymmetricbattles-neoforge-1.4.2-1.21.1.jar":["client","server"],"kotlinforforge-5.12.0-all.jar":["client","server"]}}
           selected = groups[os.environ["BUNDLE_GROUP"]]
           manifest = Path("bundle-manifest.jsonl")
           rows = [json.loads(line) for line in manifest.read_text().splitlines()]
