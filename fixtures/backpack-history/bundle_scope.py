@@ -13,7 +13,7 @@ def main():
     assert os.environ["GITHUB_JOB"] == "pack-custody" and os.geteuid() != 0
     script = Path(sys.argv[1]).resolve(strict=True)
     assert script.parent == Path(__file__).resolve().parent
-    assert script.name == "bundle_join.py"
+    assert script.name in {"bundle_join.py", "bundle_scope_probe.py"}
     cgroups = Path("/sys/fs/cgroup")
     assert "memory" in (cgroups/"cgroup.controllers").read_text().split()
     run, attempt = (int(os.environ[k]) for k in ("GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT"))
