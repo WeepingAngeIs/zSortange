@@ -125,33 +125,37 @@ jobs:
             }
           }
           JAVA
+          if ! "$JAVA_HOME/bin/javac" -d "$RUNNER_TEMP" "$RUNNER_TEMP/BundleHostnameProbe.java" >/dev/null 2>&1; then
+            echo "Hostname probe compilation failed"
+            exit 1
+          fi
           sudo unshare --net --mount -- bash -ec '
             ip link set lo up
             mount --make-rprivate /
             probe_local_host() {
               local output status
               set +e
-              output=$(setpriv --reuid "$1" --regid "$2" --init-groups env -i HOME="$3" PATH="$4" JAVA_HOME="$5" RUNNER_TEMP="$6" "$5/bin/java" -Xms16m -Xmx64m "$6/BundleHostnameProbe.java" 2>/dev/null)
+              output=$(setpriv --reuid "$1" --regid "$2" --init-groups env -i HOME="$3" PATH="$4" JAVA_HOME="$5" RUNNER_TEMP="$6" "$5/bin/java" -Xms16m -Xmx64m -cp "$6" BundleHostnameProbe 2>/dev/null)
               status=$?
               set -e
-              if [[ "$status" -eq 0 && "$output" == "LOCAL_HOST_RESOLUTION_OK" ]]; then
-                return 0
-              fi
-              case "$output" in
-                "LOCAL_HOST_RESOLUTION_FAILED UnknownHostException")
+              case "$status:$output" in
+                "0:LOCAL_HOST_RESOLUTION_OK")
+                  return 0
+                  ;;
+                "11:LOCAL_HOST_RESOLUTION_FAILED UnknownHostException")
                   echo "Isolated hostname lookup failed: UnknownHostException"
                   return 1
                   ;;
-                "LOCAL_HOST_RESOLUTION_FAILED SecurityException")
+                "12:LOCAL_HOST_RESOLUTION_FAILED SecurityException")
                   echo "Isolated hostname lookup failed: SecurityException"
                   return 1
                   ;;
-                "LOCAL_HOST_RESOLUTION_FAILED OtherException")
+                "13:LOCAL_HOST_RESOLUTION_FAILED OtherException")
                   echo "Isolated hostname lookup failed: OtherException"
                   return 1
                   ;;
                 *)
-                  echo "Hostname probe did not produce an allowlisted result"
+                  echo "Hostname probe returned an unexpected result (exit status $status)"
                   return 2
                   ;;
               esac
