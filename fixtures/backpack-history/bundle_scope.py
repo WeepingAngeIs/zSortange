@@ -1,6 +1,6 @@
 """Keep the two full-pack JVMs away from the hosted worker's own memory allowance."""
 import os
-from bundle_capacity import GIB, check_capacity
+from bundle_capacity import GIB, check_capacity, emit_memory_sample
 from pathlib import Path
 import signal
 import subprocess
@@ -57,7 +57,14 @@ def main():
                 pid=None
                 print(f"Overlap samples={samples} minimum_available_bytes={min_ram} minimum_disk_bytes={min_disk} maximum_group_rss_bytes={max_rss} maximum_swap_bytes={max_swap}",flush=True)
                 raise SystemExit(os.waitstatus_to_exitcode(status))
-            check_capacity(group,Path(os.environ["RUNNER_TEMP"]),GIB,GIB)
+            try:
+                check_capacity(group,Path(os.environ["RUNNER_TEMP"]),GIB,GIB)
+            except RuntimeError:
+                emit_memory_sample(group,"scope_guard")
+                print("ScopeCapacityGuard=stopped",flush=True)
+                raise SystemExit(1)
+            if samples % 10 == 0:
+                emit_memory_sample(group,"scope_monitor")
             events=dict(line.split() for line in (group/"memory.events").read_text().splitlines())
             if int(events.get("oom",0)) or int(events.get("oom_kill",0)):
                 raise RuntimeError("OOM event in test scope")
