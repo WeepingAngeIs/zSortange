@@ -27,6 +27,9 @@ Get the exact 16 Bundle Mods plus Dolphin working together against the intended 
 
    Next gate: identify a standard free runner matching the reviewed 13 GiB cgroup scope and record the capacity measurements. Keep the 12 GiB post-stage disk threshold and 1 GiB RAM reserve. Then run the frozen JAR roster through hash, side, dependency, duplicate-ID, stage, and capacity checks before attempting the synthetic native join. The normal join/inventory check alone does not establish raid gameplay. TEST remains outside this Main-derived comparison.
 
+
+   **Runner correction:** [full-bundle run 48421676100](https://github.com/WeepingAngeIs/zSortange/actions/runs/48421676100/job/148724311208) passed the transient game-scope check, pinned-artifact/dependency/ID/side staging, runtime install, and post-stage capacity checks. At 22:39 UTC the native join step was underway. No boot, join, save, or raid success claimed yet.
+
 ## Finish line
 
 The previous smaller batches covered **15 of 16 targets plus Dolphin** in native joins, not all together. The Main-derived 360-JAR attempt [48419232517](https://github.com/WeepingAngeIs/zSortange/actions/runs/48419232517) stopped at the runner memory-scope guard before fetching or staging any JARs. After the reviewed free-runner scope is available, the exact roster still needs staged hash/dependency/duplicate-ID verification, a fresh dedicated-server boot, a separate native client join, clean save/exit, and a native raid smoke only if the fixture supports it. Keep this file current with exact run links, what was proved, and the next unresolved gate. Do not repeat a covered or active test just because the chat changed.
