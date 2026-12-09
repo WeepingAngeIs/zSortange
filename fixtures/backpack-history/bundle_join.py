@@ -1,5 +1,4 @@
 """One offline native join in the reviewed pack-custody scope."""
-import json
 import re
 import os
 import shutil
@@ -15,7 +14,13 @@ from bundle_capacity import GIB, check_capacity
 def report_exit(role, code, paths):
     classes = ("ModLoadingException", "ModLoadingIssue", "NoClassDefFoundError", "ClassNotFoundException", "NoSuchMethodError", "NoSuchFieldError", "ExceptionInInitializerError", "MixinApplyError", "InvalidMixinException", "InjectionError", "IllegalStateException", "IllegalArgumentException", "OutOfMemoryError", "RuntimeException", "NullPointerException", "UnsupportedClassVersionError", "InvalidInjectionException", "JsonParseException", "FileNotFoundException", "KotlinReflectionNotSupportedError")
     mods = ("cobblemon", "cobblemonraiddens", "asymmetricbattles", "geckolib", "cloth_config", "kotlinforforge", "easier_cobblemon_starter", "raid_den_keeper_controls", "cobblemon_reactive_music_presets", "unyielding_dex")
+    frame_pattern = re.compile(
+        r"\bat\s+(?:[A-Za-z0-9_.@-]+/){0,2}"
+        r"([A-Za-z_$][A-Za-z0-9_.$]*)\.([A-Za-z_$][A-Za-z0-9_$]*)"
+        r"\((?:[A-Za-z0-9_$.-]+\.java(?::[0-9]+)?|Native Method|Unknown Source)\)"
+    )
     print(f"Early exit role={role} code={code}", flush=True)
+    frames = []
     for path in paths:
         if not path.is_file():
             continue
@@ -23,14 +28,31 @@ def report_exit(role, code, paths):
             stream.seek(max(0, path.stat().st_size - 524288))
             lines = stream.read(524288).decode("utf-8", "replace").splitlines()
         seen = set()
-        for line in lines:
+        for index, line in enumerate(lines):
             if not re.search(r"exception|error|caused by|failure|mod id:|failed|requires|missing|mixin", line, re.I):
                 continue
             kinds = tuple(c for c in classes if re.search(r"\b" + c + r"\b", line))
             ids = tuple(m for m in mods if re.search(r"\b" + m + r"\b", line, re.I))
             if (kinds or ids) and (kinds, ids) not in seen and len(seen) < 24:
                 seen.add((kinds, ids))
-                print("Diagnostic classes=" + ",".join(kinds) + " mod_ids=" + ",".join(ids), flush=True)
+                label = "cause" if re.search(r"caused by", line, re.I) else "exception"
+                print("Diagnostic " + label + " classes=" + ",".join(kinds) + " mod_ids=" + ",".join(ids), flush=True)
+            if not kinds:
+                continue
+            block_frames = []
+            for candidate in lines[index:min(index + 24, len(lines))]:
+                match = frame_pattern.search(candidate)
+                if match:
+                    frame = match.group(1) + "#" + match.group(2)
+                    if frame not in block_frames:
+                        block_frames.append(frame)
+                elif block_frames:
+                    break
+            for frame in block_frames:
+                if frame not in frames and len(frames) < 16:
+                    frames.append(frame)
+    if frames:
+        print("Diagnostic frames=" + ",".join(frames), flush=True)
 
 
 def run():
@@ -55,17 +77,11 @@ def run():
     avatars.mkdir(parents=True, exist_ok=True)
     if any(avatars.iterdir()):
         raise RuntimeError("Expected an empty avatar directory")
-    raid_config = {"enable_spawning": False}
     for directory in (server, client):
         config_dir = directory / "config" / "cobblemonraiddens"
         if config_dir.exists() and any(config_dir.iterdir()):
-            raise RuntimeError("Expected an unseeded raid config directory")
-        config_dir.mkdir(parents=True, exist_ok=True)
-        config_path = config_dir / "common.json5"
-        config_path.write_text(json.dumps(raid_config, indent=2) + "\n", encoding="utf-8")
-        if json.loads(config_path.read_text(encoding="utf-8")) != raid_config:
-            raise RuntimeError("Unexpected seeded raid config")
-    print("Seeded only enable_spawning=false in fresh raid config on both sides", flush=True)
+            raise RuntimeError("Expected a fresh default Raid Dens config")
+    print("Using fresh native default raid configuration", flush=True)
     (server / "server.properties").write_text("online-mode=false\nserver-ip=127.0.0.1\nserver-port=25565\nlevel-name=bundle_smoke\nview-distance=2\nsimulation-distance=2\nenable-query=false\nenable-rcon=false\n")
     (client / "options.txt").write_text("guiScale:2\nrenderDistance:2\nsimulationDistance:2\nmaxFps:30\nenableVsync:false\nonboardAccessibility:false\ntutorialStep:none\n")
     processes = []
@@ -128,5 +144,9 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except Exception as error:
+        print("Join harness stopped with " + type(error).__name__, flush=True)
+        sys.exit(1)
 
