@@ -16,7 +16,7 @@ Get the exact 16 Bundle Mods plus Dolphin working together against the intended 
 
 ## In flight
 
-1. **Raid startup:** compare the same six pinned JARs in the failing synthetic setup with only the supported natural-generation setting changed. Verify the config path and effective value first. This is a diagnostic, not a change to ship. Confirm a run ID before assuming a test started. Check running jobs before any push or retry.
+1. **Raid startup:** [the matched comparison](https://github.com/WeepingAngeIs/zSortange/actions/runs/48404995301/job/148664690934) staged the six exact JARs, but the dedicated server did not reach readiness and no client joined. Setting only `enable_spawning=false` did not fix startup. Do not rerun that change. Next, compare startup prerequisites against the known-good fixture and recover the relevant exception frames without publishing raw logs. Test only a verified, meaningful difference, with the same target hashes.
 2. **Full-pack preflight:** reconcile target hashes and side placement with existing exact receipts and find an authorized way to stage any remaining inputs privately. Do not substitute similarly named public builds or publish private inputs to get the runner unstuck. Keep this separate from the raid comparison.
 
 ## Finish line
