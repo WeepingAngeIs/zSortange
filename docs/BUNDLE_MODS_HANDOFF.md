@@ -1,8 +1,61 @@
 # Bundle Mods handoff
 
-Updated 2026-12-09 UTC. This is the continuation point, not a release or a full-pack pass. This branch is documentation only. Do not use it to launch tests.
+Updated 2026-12-10 UTC. This is the continuation point, not a release or a full-pack pass. This branch is documentation only. Do not use it to launch tests.
 
-## Latest continuation: exact required-dependency package
+## Latest continuation: bounded startup diagnostics
+
+The user authorized one diagnostic-only follow-up to [run 48431697385](https://github.com/WeepingAngeIs/zSortange/actions/runs/48431697385). Before making it, the current handoff, branch run list and repository queued/in-progress runs were checked: no newer cause evidence or active follow-up was found.
+
+### Change and safeguards
+
+- Exactly one file changed: [`fixtures/backpack-history/bundle_join.py`](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle_join.py), and only its `report_exit` failure-diagnostic function. [Commit comparison](https://github.com/WeepingAngeIs/zSortange/compare/4dc780cba5424f5d2a000620035ab273bd7afa94...98c6494e417a9d78f96179b6722e888265b6372f).
+- The old filter's global 16-frame budget admitted early generic frames, and its source-location pattern accepted `.java` but not Kotlin `.kt`. The new selector prioritizes fatal startup chains, preserves explicit `Caused by:` links, keeps the first allowed mod-bearing node even in a deep chain, handles Kotlin and NeoForge frame formatting, and separates suppressed branches and unrelated roots.
+- Output is limited to fixed labels/counts, enumerated exception types, exact class/method identifiers read from the already-staged public JAR classfiles, and a small fixed support-frame allowlist. Unknown or runtime-generated methods are omitted with numeric counts. Exception messages, source locations, paths, configurations, credentials and raw log text are not emitted.
+- Bounds: the existing maximum of three 512 KiB log tails; at most two selected chains, six nodes per chain, two mod and two support frames per node. Omitted causal gaps and orphan causes are explicitly marked. This filter cannot establish what an omitted runtime-generated frame did.
+- **19 synthetic checks passed**, including Kotlin/fatal priority, explicit causes, unrelated roots, suppressed exceptions with log prefixes, deep-chain retention, NeoForge crash details, malformed classfiles, nested JAR symbols, forged method names, and secret/path/URL canaries. Independent review repeated the suite. The assembled source SHA-256 is `c409dbe8e59a077903ce49ad3f29b18db59c0492dc903499842c89067facc06a`.
+- The non-diagnostic source and `run()` remain byte-identical; non-diagnostic AST equality was also checked. The workflow, all 24 filename/size/hash pins, 23-client/22-server placement, Minecraft 1.21.1 / NeoForge 21.1.249 / Java 21, loopback namespace, disposable setup, 3 GiB server / 7 GiB client caps, 13 GiB shared limit and 1 GiB reserve are unchanged.
+- Exactly one new run was triggered on the existing isolated branch: [run 48437785512](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512), [job 148781069914](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914), commit `98c6494e417a9d78f96179b6722e888265b6372f`.
+
+### Verified result
+
+The one follow-up completed **failure**, attempt **1**, at the exact diagnostic commit above. It reached only `GamePhase=server_startup`; the server exited with code `0` before readiness.
+
+**The first failing mod method is now retained.** The selected startup chain is explicitly:
+
+```text
+ExecutionException
+  caused_by: NullPointerException
+  frame 1: com.necro.raid.dens.neoforge.events.reloader.StatusEffectsReloadListener#lambda$postLoad$0
+  frame 2: com.cobblemon.mod.common.battles.ShowdownThread#queue
+```
+
+The two mod frames are positions **1** and **2** on the NPE node, and their method names were checked against the exact staged JAR classfiles. This establishes an NPE at Raid Dens' status-effect reload callback, reached through Cobblemon's Showdown queue, as the cause of the retained `ExecutionException`. It **does not identify the null expression/value, explain why it was null, or establish a dependency-version incompatibility**. Seventeen frames on the wrapper node and seven on the NPE node were omitted by the allowlist; this is deliberately incomplete stack evidence.
+
+A separate selected chain contains an omitted outer exception and `UnknownHostException`. There is no retained causal edge linking that chain to the Raid Dens NPE. Do not present the hostname exception as its established cause.
+
+| Phase | Observed result |
+| --- | --- |
+| Hosted Java runtime | Passed; OpenJDK `21.0.13.1` |
+| Exact manifest and artifact checks | Passed; same 24 JARs / 170,504,964 union bytes |
+| Required dependencies, outer IDs and sides | Passed; 23 client / 22 server |
+| Minecraft / NeoForge installation, scope and capacity gates | Passed |
+| Server startup | Failed before readiness; NPE chain above retained |
+| Native client join and item receipt | Not reached |
+| Clean save/shutdown | Not verified |
+
+There was no observed reserve-guard stop. Across 26 samples, minimum available memory was **11,901,005,824 bytes**, minimum free disk **92,983,951,360 bytes**, maximum game-group RSS **1,958,215,680 bytes**, and maximum swap **0**. The first observed stop was the server exit, not a full-pack capacity limit.
+
+### Next gate
+
+The runner has supplied the requested first mod callsite. The next gate is **read-only inspection of the exact pinned Raid Dens callback and its Cobblemon Showdown initialization contract**, before proposing any code, fixture or dependency change.
+
+The [official source revision for this callback](https://github.com/necro50n3/cobblemon-raiddens/blob/a69dcd59d3e8314f3625f2e40fb2c715c4e261f3/neoforge/src/main/java/com/necro/raid/dens/neoforge/events/reloader/StatusEffectsReloadListener.java) queues status-effect registration into the Graal Showdown service, obtains the JavaScript member `receiveConditionData`, and invokes it for loaded status entries. Its [version properties](https://github.com/necro50n3/cobblemon-raiddens/blob/a69dcd59d3e8314f3625f2e40fb2c715c4e261f3/gradle.properties) declare Raid Dens `0.14.2+1.21.1` and Cobblemon `1.8.4+1.21.1`. This identifies the intended operation to inspect; **no exact JAR-to-source-commit attestation was found**, so the source alone does not establish the null expression in the tested binary.
+
+Verify the null-sensitive operation and the relevant Showdown binding/initialization contract against Raid Dens SHA-256 `d3926cfcd26af4a35fd1382fe0bb48de915dba87a84741c9ebe2e593a730616b` and Cobblemon SHA-256 `89306baca7b4332fc4dcc448507b45ca0133254c70f77990a63c500ed9a7b863`. A null JavaScript receiver is not a verified runtime finding. Do not alter either hash, infer universal incompatibility, or dispatch another experiment from that hypothesis.
+
+No further retry is authorized by this continuation. Do not run the 360-JAR job, restart the former chat, change pins or safeguards, or treat the required-dependency result as full-pack or optional-integration proof.
+
+## Earlier required-dependency package run (48431697385)
 
 Anya stopped the former Bundle Mods GitHub Runner Handoff chat. Do not restart it, retry the 360-JAR job, or resume the historical hostname/cold-title investigations below automatically. The current task is one native startup/join/save check for all 16 exact Bundle Mods plus Dolphin and only their required pinned providers.
 
@@ -37,7 +90,7 @@ The bounded diagnostics included `ClassNotFoundException` and `NullPointerExcept
 
 The reserve guard did **not** stop the job. Across 25 samples, minimum available memory was **11,677,360,128 bytes**, minimum free disk was **92,983,939,072 bytes**, maximum game-group RSS was **2,181,709,824 bytes**, and maximum swap was **0**. There was no retained JVM OOM marker. This is a server-startup failure with incomplete cause evidence, not an observed full-pack capacity stop.
 
-### Next step and scope
+### Previous next step (addressed by the diagnostic continuation above)
 
 The exact package is now hash-verified and staged on the hosted runner. The immediate blocker is **server startup before readiness**, with insufficient sanitized evidence to name the failing method.
 
