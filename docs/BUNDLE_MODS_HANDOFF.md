@@ -1,8 +1,87 @@
 # Bundle Mods handoff
 
-Updated 2026-12-10 UTC. This is the continuation point, not a release or a full-pack pass. This branch is documentation only. Do not use it to launch tests.
+Updated 2026-12-11 UTC. This branch contains the Bundle Mods investigation record. All proposed checks below are offline plans until separately authorized.
 
-## Latest continuation: bounded startup diagnostics
+## Offline provider comparison and next test
+
+**2026-12-11.** The strongest lead is the Asymmetric Battles first-install bug when Mega Showdown is absent. The original dependency declarations accepted the failing roster. Changing Raid Dens alone would create two new incompatibilities. The next proposed check is a fresh six-JAR provider startup with Raid Dens **0.14.5** and Asymmetric Battles **1.5.5**, with Keeper omitted. It has **not run**. This entry records a documentation-only review.
+
+### What failed and what passed
+
+- [24-JAR startup evidence](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914) used the [same manifest](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle-manifest.jsonl) as [the first job](https://github.com/WeepingAngeIs/zSortange/actions/runs/48431697385/job/148759715432). All pins, required providers and outer IDs passed. Startup stopped before readiness, with an `ExecutionException` caused by a `NullPointerException`. The first two retained NPE frames were Raid Dens `StatusEffectsReloadListener#lambda$postLoad$0` and Cobblemon `ShowdownThread#queue`. The hostname exception was separate. No reserve stop, native join or clean save was observed.
+- [Five providers without Raid Dens](https://github.com/WeepingAngeIs/zSortange/actions/runs/48381117281/job/148579064211) passed native join, item receipt and saved shutdown. [The six-provider default fixture](https://github.com/WeepingAngeIs/zSortange/actions/runs/48408252326/job/148676405634) added only the pinned 0.14.2 JAR and failed before readiness with **no Keeper**. Its older diagnostics do not establish the same method. The controls show that Keeper was unnecessary for a startup failure. They do not isolate one null reference.
+- [Keeper owner's binary audit](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48623839557/job/149429056314) inspected the two Raid Dens releases and Asymmetric Battles 1.5.5. [Keeper owner's beta.4 job](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/job/149432932376) passed dedicated-server and rendered-client checks, including settings save/reload and native den visibility. Both runtime identity receipts include Mega Showdown 1.3.3, Carry On, other supporting mods and a Keeper test harness. That fixture exercises a different Showdown installation path. The clean six-provider startup and updated bundle remain unverified.
+
+### Binary compatibility
+
+All proposed rows use Minecraft **1.21.1**, NeoForge **21.1.249**, Java **21**, and both sides. Version labels below omit the Minecraft suffix where unambiguous. [Provider audit implementation](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/c0a0aae5ce2492ea69a2c02dec97c06fcf0d2999/ci/audit_0145.py) and [packaged Keeper checks](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/ci/provider_0145.py) explain the two receipts.
+
+| Constraint | Failed roster | Intended roster |
+| --- | --- | --- |
+| Keeper → Raid Dens | [beta.3](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/09e6c0db062a90f7160a57608eabfe2bcd742f4c/src/main/resources/META-INF/neoforge.mods.toml) requires exactly `0.14.2+1.21.1` | [beta.4](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/resources/META-INF/neoforge.mods.toml) requires exactly `0.14.5+1.21.1` |
+| Keeper → other inputs | Exact Cobblemon `1.8.4+1.21.1`, NeoForge `21.1.249`, Minecraft `1.21.1`, Cloth `[15.0.140,16)` | Same requirements, confirmed in the packaged beta.4 JAR |
+| Raid Dens → Asymmetric Battles | 0.14.2 requires ≥1.4.0. Pinned 1.4.2 satisfies it. | 0.14.5 requires ≥1.5.0. Old 1.4.2 fails. Pinned 1.5.5 satisfies it. |
+| Raid Dens → Cobblemon | Requires ≥1.8.4 | Requires ≥1.8.2. Keep 1.8.4. |
+| Raid Dens → other peers | Minecraft 1.21.1, NeoForge ≥21.1.214, GeckoLib ≥4.7.0 | Same. Keep 21.1.249 and GeckoLib 4.9.3. Mega Showdown is optional in both. |
+| Asymmetric Battles → runtime | 1.4.2 accepts Minecraft 1.21.1, NeoForge ≥21.1.214, Cobblemon ≥1.8.2 | 1.5.5 accepts the same pins. |
+
+A mixed beta.3 / 0.14.5 or beta.4 / 0.14.2 pair is invalid. A 0.14.5 / 1.4.2 provider pair is also invalid. The original beta.3 / 0.14.2 / 1.4.2 set met the stated ranges, so the previous NPE cannot be attributed to a declared minimum-version violation.
+
+### Source evidence and uncertainty
+
+The reviewed Raid Dens [0.14.2 callback](https://github.com/necro50n3/cobblemon-raiddens/blob/a69dcd59d3e8314f3625f2e40fb2c715c4e261f3/neoforge/src/main/java/com/necro/raid/dens/neoforge/events/reloader/StatusEffectsReloadListener.java) and [0.14.5 callback](https://github.com/necro50n3/cobblemon-raiddens/blob/2a05a48277ef48102985690157fbab38db1cf0a5/neoforge/src/main/java/com/necro/raid/dens/neoforge/events/reloader/StatusEffectsReloadListener.java) share Git blob `32682ee1a7a553bf55cf849c34dd27123aa8fa8b`. Their [old](https://github.com/necro50n3/cobblemon-raiddens/blob/a69dcd59d3e8314f3625f2e40fb2c715c4e261f3/common/src/main/java/com/necro/raid/dens/common/reloaders/StatusEffectsReloadImpl.java) and [new](https://github.com/necro50n3/cobblemon-raiddens/blob/2a05a48277ef48102985690157fbab38db1cf0a5/common/src/main/java/com/necro/raid/dens/common/reloaders/StatusEffectsReloadImpl.java) common reloaders also share blob `166fd7cb03865dbe3d99fde5412732d18a0824f1`. The callback requests the JavaScript binding `receiveConditionData` from the Graal service and invokes it for loaded statuses.
+
+The default Asymmetric Battles [1.4.2 entry script](https://github.com/necro50n3/asymmetric-battles-api/blob/20fde2820f05af6053e2d56b7e8396b2ea8bb01b/common/src/main/resources/assets/asymmetricbattles/showdown/index.js#L114) and [1.5.5 entry script](https://github.com/necro50n3/asymmetric-battles-api/blob/2e61417fe21f871bf3cc163250096a94e118f42b/common/src/main/resources/assets/asymmetricbattles/showdown/index.js#L114) both define that function. The [1.4.2 loader](https://github.com/necro50n3/asymmetric-battles-api/blob/20fde2820f05af6053e2d56b7e8396b2ea8bb01b/common/src/main/java/com/necro/asymmetric/battles/common/showdown/ShowdownLoader.java) copies the entry script to `showdown/sim/index.js`. The [1.5.5 loader](https://github.com/necro50n3/asymmetric-battles-api/blob/2e61417fe21f871bf3cc163250096a94e118f42b/common/src/main/java/com/necro/asymmetric/battles/common/showdown/ShowdownLoader.java) copies it to `showdown/index.js`. Both skip this entry-script copy when Mega Showdown is loaded. The upstream [1.4.3 change](https://github.com/necro50n3/asymmetric-battles-api/commit/34c94895bb66f933ebe6036dd2eb4f4b85a20e01) corrects the destination, and its [changelog](https://github.com/necro50n3/asymmetric-battles-api/blob/34c94895bb66f933ebe6036dd2eb4f4b85a20e01/CHANGELOG.md) identifies a first-install crash without Mega Showdown. That closely matches this disposable fixture. The [NeoForge hook in 1.4.2](https://github.com/necro50n3/asymmetric-battles-api/blob/20fde2820f05af6053e2d56b7e8396b2ea8bb01b/neoforge/src/main/java/com/necro/asymmetric/battles/neoforge/mixin/GraalShowdownUnbundlerMixin.java) and [the hook in 1.5.5](https://github.com/necro50n3/asymmetric-battles-api/blob/2e61417fe21f871bf3cc163250096a94e118f42b/neoforge/src/main/java/com/necro/asymmetric/battles/neoforge/mixin/GraalShowdownUnbundlerMixin.java) invoke the loader at the end of Cobblemon's Showdown unbundling. Their mixin priorities also differ, so the destination is not the only upstream change.
+
+**Inference only.** The older installation path could leave the expected binding unavailable during reload. No runtime receipt identifies the null expression or the loaded script. The [0.14.2](https://github.com/necro50n3/cobblemon-raiddens/blob/a69dcd59d3e8314f3625f2e40fb2c715c4e261f3/gradle.properties) and [0.14.5](https://github.com/necro50n3/cobblemon-raiddens/blob/2a05a48277ef48102985690157fbab38db1cf0a5/gradle.properties) source revisions are version-matched references. Neither the source comparison nor the official changelog attests that each reviewed source commit built the exact tested binary. Updating the two providers together can establish whether the target pair starts, but cannot assign a fix to either provider individually.
+
+### Exact input receipts
+
+The following historical rows are for comparison only. The [frozen Bundle manifest](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle-manifest.jsonl) and [previous provider receipts](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/4683e5eb587b7eff3ce121aba9ba8bf74dc735b2/docs/dependency-provenance.json) anchor these inputs. Do not repeat this failing set.
+
+| Historical filename | Bytes | SHA-256 | Provenance |
+| --- | ---: | --- | --- |
+| `cobblemonraiddens-neoforge-0.14.2-1.21.1.jar` | 2,959,087 | `d3926cfcd26af4a35fd1382fe0bb48de915dba87a84741c9ebe2e593a730616b` | [CF 9523022](https://www.curseforge.com/minecraft/mc-mods/cobblemonraiddens/files/9523022) |
+| `asymmetricbattles-neoforge-1.4.2-1.21.1.jar` | 1,347,403 | `5d56bc196f041250811e6e27b83a37074fe72ccbba3d2ef639775b4b6ad9e8ab` | [CF 9524450](https://www.curseforge.com/minecraft/mc-mods/asymmetric-battles-api/files/9524450) |
+| `Raid-Den-Keeper-Controls-1.21.1-neoforge-0.1.0-beta.3.jar` | 104,857 | `0a2ec9f7a4bf14d3b3d1490f2bdfe3850a13097bfa99e53d11ed5f35745813c1` | [Frozen Keeper input](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle-manifest.jsonl#L7) |
+
+**Proposed six-provider receipt.** Use exactly these external files on each side in the order below. CF numbers identify NeoForge distribution files. Byte counts and SHA-256 values were cross-checked against the Keeper job's dependency receipt. The two replacements also match its earlier static binary audit.
+
+| Filename | Bytes | SHA-256 | Source |
+| --- | ---: | --- | --- |
+| `Cobblemon-neoforge-1.8.4+1.21.1.jar` | 141,635,727 | `89306baca7b4332fc4dcc448507b45ca0133254c70f77990a63c500ed9a7b863` | [CF 9341850](https://www.curseforge.com/minecraft/mc-mods/cobblemon/files/9341850) |
+| `asymmetricbattles-neoforge-1.5.5-1.21.1.jar` | 1,421,375 | `9a369734efb8cb1326ea9ca3ddfbca7a5134cc1415ac341a86f9fe07be3d42c7` | [CF 10107731](https://www.curseforge.com/minecraft/mc-mods/asymmetric-battles-api/files/10107731) |
+| `cloth-config-15.0.140-neoforge.jar` | 1,163,890 | `65e722e0d98431a07c45f8bdd8d529a217cc8c175fde1740248bd5c1b4f3c0d4` | [CF 5729127](https://www.curseforge.com/minecraft/mc-mods/cloth-config/files/5729127) |
+| `cobblemonraiddens-neoforge-0.14.5-1.21.1.jar` | 3,006,829 | `727ef6f46f9fa468f5c817c67163826516c92b84f2eb4ebd3128a928b82d2992` | [CF 10110130](https://www.curseforge.com/minecraft/mc-mods/cobblemonraiddens/files/10110130) |
+| `geckolib-neoforge-1.21.1-4.9.3.jar` | 634,531 | `20a1995e4074f387ff549e2c57ea79dd7d41ee83c6afb9dd6a6e840e592d1c47` | [CF 8893490](https://www.curseforge.com/minecraft/mc-mods/geckolib/files/8893490) |
+| `kotlinforforge-5.12.0-all.jar` | 7,279,276 | `095aed94f21b4e55895b21ea957750ae3ab829fbcfc6d3c66a3489f5f1128d46` | [CF 8335665](https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge/files/8335665) |
+
+**Keeper integration receipt.** Reserve this seventh row for the subsequent Keeper check. It remains outside the provider-only comparison.
+
+| Filename | Bytes | SHA-256 of JAR | Source |
+| --- | ---: | --- | --- |
+| `Raid-Den-Keeper-Controls-1.21.1-neoforge-0.1.0-beta.4.jar` | 103,889 | `7a87b77faeb7cea1b7d6d36c203063f1e000d5e2719ae7e343cc9137f987fede` | [Candidate 16442938477](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442938477) |
+
+- Independently checked the [candidate ZIP](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442938477) SHA-256 `ea2baa61b1284f3c20c6e1262df8175495ea86482fe7a11b3f605c8cb93657fc`, the sole inner JAR's hash and size, and its NeoForge dependency declarations. [Evidence ZIP 16442873497](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442873497) SHA-256 `069b978deba79bc990c84a8024a38b07b4cedaa075b42a628016b459fe9f981a` also matched. Both are tied to [Keeper commit e3ff59317d91](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/commit/e3ff59317d913a77bca2799d5e7cca02355fd213). GitHub listed expiry on **2027-01-09 UTC**. A future rebuild needs its own identity check.
+- The exact outer Kotlin for Forge 5.12.0 JAR has the table digest. Its nested `thedarkcolour.kffmod-5.12.0.jar` has SHA-256 `fffaadd2379bd43c2fc3263481b0a2abf1942d1efa053fa8946da78843de1c29`, matching both Keeper runtime receipts. Keep the outer JAR as the input. Keep the standalone Cloth Config hash even if embedded copies report the same version.
+
+### Smallest next test and actual blocker
+
+1. Use the [historical six-provider shape](https://github.com/WeepingAngeIs/zSortange/blob/5f8e3937b0ec01cad403625a9c6f8bd51ee3a23c/.github/workflows/stock-occupied-recovery.yml) with **only two replacements**. Select Raid Dens 0.14.5 and Asymmetric Battles 1.5.5 as pinned above. Hold the other four rows fixed. Omit Keeper, Mega Showdown, other optional providers, the remaining Bundle targets and Dolphin. This preserves the clean no-Keeper comparison and avoids the failed pair.
+2. Verify the six hashes, sizes, declared dependencies, duplicate IDs and side placement before launch. Use a fresh disposable world and fresh Showdown state, default provider settings, loopback isolation, the existing 3 GiB server and 7 GiB client caps, 13 GiB shared limit, 1 GiB reserve and [bounded failure diagnostics](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle_join.py). Start the server first. Stop on the first failure and retain only the sanitized chain and allowed frames. Distinguish recurrence of the original callback from a different failure.
+3. If the server reaches readiness, continue the same fixture with a separate native client, join, item receipt and clean saved shutdown. A pass covers only the six-provider combination. The smallest subsequent Keeper comparison adds just the verified beta.4 JAR on both sides. Bundle integration would then retain 21 original rows and replace the three historical rows above in place, keeping Dolphin and NeoOrigins unchanged.
+
+**Delivery gate.** The [frozen catalog](https://github.com/WeepingAngeIs/Server-Jars/blob/411857009b8e05f606bb0b5b70648dcce8a9623b/.github/pack249/profile.json) still provides only the old Raid Dens and Asymmetric Battles filenames. The [existing fetcher](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle_fetch.py) resolves by exact name and the [manifest audit](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle_manifest_audit.py) fixes the old 24-row digest, counts and total. For a future isolated test, explicitly map CF **10110130** and **10107731** to the verified public provider files and bind the six-row audit before any launch. The original [workflow](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/.github/workflows/bundle-required-deps-native.yml) selects beta.3. The later Keeper check needs the verified beta.4 artifact through an authorized delivery path. The ZIP digest cannot stand in for the JAR digest. This documentation update made no workflow, provider, product or fixture changes and launched no job.
+
+**Reproducible manifest checksums.** These are offline projections only. Use the original field order `filename`, `bytes`, `sha256`, `sides`, compact UTF-8 JSON per row, no BOM, LF including the final line. Each provider and Keeper has sides ordered client then server. For seven rows, insert Keeper after Cobblemon. For 24, preserve the original manifest order and side lists.
+
+| Roster | Unique bytes | Client / server counts | Manifest SHA-256 |
+| --- | ---: | --- | --- |
+| Proposed six | 155,141,628 | 6 / 6 | `9705c75f8e51e1428ba3cfda7c6367e2a7af513a4924f8c628d5b4a95891cc8b` |
+| With beta.4 | 155,245,517 | 7 / 7 | `52aa8a1a5dc1466ff36bbaaf0868c964f80e1a3d5ea1ab5c9e88e6c6ec8ed366` |
+| Intended 24 | 170,625,710 | 23 / 22 | `a4ccc11b26e0c65524669f271e8678d45e7cf7ff2ce49bf5568d2de83aa2cdfc` |
+
+## Prior bounded startup diagnostics
 
 The user authorized one diagnostic-only follow-up to [run 48431697385](https://github.com/WeepingAngeIs/zSortange/actions/runs/48431697385). Before making it, the current handoff, branch run list and repository queued/in-progress runs were checked: no newer cause evidence or active follow-up was found.
 
@@ -45,7 +124,7 @@ A separate selected chain contains an omitted outer exception and `UnknownHostEx
 
 There was no observed reserve-guard stop. Across 26 samples, minimum available memory was **11,901,005,824 bytes**, minimum free disk **92,983,951,360 bytes**, maximum game-group RSS **1,958,215,680 bytes**, and maximum swap **0**. The first observed stop was the server exit, not a full-pack capacity limit.
 
-### Next gate
+### Previous investigation gate
 
 The runner has supplied the requested first mod callsite. The next gate is **read-only inspection of the exact pinned Raid Dens callback and its Cobblemon Showdown initialization contract**, before proposing any code, fixture or dependency change.
 
