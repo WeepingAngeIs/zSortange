@@ -17,7 +17,15 @@ Updated 2026-12-11 (UTC−06:00). This branch contains the Bundle Mods investiga
 
 The [older six-provider control](https://github.com/WeepingAngeIs/zSortange/actions/runs/48408252326/job/148676405634) failed before readiness. The updated pair passed this checkpoint with the four other pins held fixed. The [24-JAR Raid Dens callback failure](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914) did not recur in this six-provider startup. Both provider versions changed together, so the result cannot identify which change mattered or establish that the 24-JAR roster works.
 
-No client started. The next distinct check is a separate native client joining the same six-provider server, receiving the test item and exiting cleanly with a saved world. Keep the exact six hashes, fresh state, loopback and memory guards. Leave Keeper beta.4 for the subsequent seven-JAR gate. Do not repeat the startup-only run.
+The hosted run did not launch a client. The separate local run below verified the client join; these are two distinct receipts.
+
+## Six-provider local client join passed
+
+**2026-12-12 (UTC).** A real Minecraft client joined the disposable loopback server and loaded into the world with the same six pinned JARs. All six SHA-256 hashes matched on both the client and server. The run used Minecraft 1.21.1, NeoForge 21.1.249 and Java 21, with a 4 GiB client heap cap and a 3 GiB server heap cap. The client disconnected normally, the server logged saves for all dimensions, and both game processes stopped. No Keeper, Mega Showdown or additional mods were present. No installed test or live pack was changed.
+
+This verifies the six-provider join and saved shutdown. A test-item transfer and peak memory measurement were not verified. This does not establish compatibility for Keeper beta.4 or either larger roster.
+
+**Next comparison:** In a separately authorized disposable setup, preserve the six-provider control and add only the [exact Keeper beta.4 JAR](#exact-input-receipts) to both sides, still without Mega Showdown. Verify the seven digests, a real client join, one Keeper-specific action and a saved shutdown. Record any harmless item transfer separately from the join. Do not repeat the six-provider startup or join just to reproduce the existing result.
 
 ## Six-provider binary recovery
 
