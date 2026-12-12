@@ -27,6 +27,12 @@ This verifies the six-provider join and saved shutdown. A test-item transfer and
 
 **Next comparison:** In a separately authorized disposable setup, preserve the six-provider control and add only the [exact Keeper beta.4 JAR](#exact-input-receipts) to both sides, still without Mega Showdown. Verify the seven digests, a real client join, one Keeper-specific action and a saved shutdown. Record any harmless item transfer separately from the join. Do not repeat the six-provider startup or join just to reproduce the existing result.
 
+## Seven-JAR Keeper beta.4 dedicated server passed
+
+**2026-12-12 (UTC).** A separate disposable Windows server used the exact six provider JARs above plus Keeper Controls `0.1.0-beta.4`. The Keeper JAR SHA-256 was `7a87b77faeb7cea1b7d6d36c203063f1e000d5e2719ae7e343cc9137f987fede`; Mega Showdown was absent. Minecraft 1.21.1 with NeoForge 21.1.249 and Java 21 reached readiness on loopback. The server console found the Keeper command and `raidkeeper status` returned the expected initial configuration. All dimensions saved and the process exited with code 0.
+
+This verifies the seven-JAR dedicated server and a read-only Keeper command. The separate client import was prepared but no client joined this seven-JAR run; the in-game menu and save/reload remain pending. The six-JAR client join above remains the valid control. No installed or live pack was changed.
+
 ## Six-provider binary recovery
 
 > Historical result, superseded by the [successful six-provider startup](#six-provider-dedicated-server-startup-passed).
