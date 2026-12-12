@@ -1,6 +1,41 @@
 # Bundle Mods handoff
 
-Updated 2026-12-11 (UTC−06:00). This branch contains the Bundle Mods investigation record.
+Updated 2026-12-12 (UTC). This branch contains the Bundle Mods investigation record.
+
+## Seven-JAR Keeper client gate prepared offline
+
+**Pending local approval and native evidence.** The [previous receipts](https://github.com/WeepingAngeIs/zSortange/blob/0ad073e9569780e88cede272dba2b960258f759f/docs/BUNDLE_MODS_HANDOFF.md#seven-jar-keeper-beta4-dedicated-server-passed) establish a rendered six-provider join and a separate seven-JAR dedicated startup, status command and saved shutdown. Neither proves a seven-JAR client login or Keeper interaction. Leave the CurseForge warning for the designated local verifier. No game, installer or hosted job ran for this preparation.
+
+### Inputs and evidence
+
+- Use Minecraft **1.21.1**, NeoForge **21.1.249**, Java **21** and a disposable loopback world. Require the same **7 JARs, 155,245,517 bytes per side**, no Mega Showdown, harness mod or other extras. Use the [six exact provider hashes and Keeper integration receipt](#exact-input-receipts). Insert Keeper immediately after Cobblemon in the [six-row manifest](https://github.com/WeepingAngeIs/zSortange/blob/597373d0fe886a57529bd0dfe276b9064f556fb7/fixtures/backpack-history/bundle-manifest.jsonl). The compact seven-line JSONL with LF endings and a final LF hashes to `52aa8a1a5dc1466ff36bbaaf0868c964f80e1a3d5ea1ab5c9e88e6c6ec8ed366`.
+- Rehashed all seven published inputs independently. The [Keeper candidate archive](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442938477) matched its ZIP digest. Its sole beta.4 JAR is 103,889 bytes, SHA-256 `7a87b77faeb7cea1b7d6d36c203063f1e000d5e2719ae7e343cc9137f987fede`. Two temporary copies of the roster passed offline checks. These checks say nothing about the contents of the reserved machine.
+- The [earlier Keeper UI evidence](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442873497) used the same product hash with Mega Showdown and extra mods. Its [End-rate test](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/uitest/java/dev/anya/raidkeeper/uitest/UiSettingsClient.java#L80) is a reference only. Keeper registers an [optional channel](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/net/KeeperNetwork.java#L48). A successful join can still lack the settings screen.
+
+### Single-session check after approval
+
+Use the authorized local session only. Keep the player stationary. Use the existing disposable operator with [permission level 2 or higher](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/server/KeeperCommands.java#L11). Run `/raidkeeper open` as that player. Use the dedicated server console without a slash for `raidkeeper status` and `raidkeeper reload`. Wait for each response, spacing opens by more than 500 ms and saves by more than 250 ms.
+
+Let **A** be the observed initial **Natural generation** switch and **B** its opposite. This one switch avoids changing hardness or dimension policies. At every row compare all four [effective status fields](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/config/KeeperValues.java#L138) locally. Only `enableSpawning` may change. Require identical `canBreak`, `spawnRates` and `tierWeights` throughout, comparing maps by key and tier lists in order.
+
+| Observation | Action and required evidence | Console status |
+| --- | --- | --- |
+| Baseline | Confirm a separate rendered client in the world and the same server's join event. Open **Raid Den Keeper Controls**. Require the connected world visible around the panel and usable **Save**, **Reload** and **Close**. | A |
+| Draft | Toggle [Natural generation](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/client/KeeperSettingsScreen.java#L133) to B. Require an unsaved draft. | A |
+| Saved | Click **Save** once. Require a [fresh successful snapshot](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/net/KeeperNetwork.java#L68) with `Saved.`, B visible and controls active. A pending state or refresh error fails. | B |
+| Screen reloaded | Toggle back to A without saving. Click [**Reload**](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/client/KeeperSettingsScreen.java#L220). Require a refreshed screen showing B. This discards the draft. | B |
+| Disk reloaded | **Close** to the connected world. Run `raidkeeper reload`, require `Reloaded the four raid controls.`, then check status and reopen to B. This [rereads the native file](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/src/main/java/dev/anya/raidkeeper/server/KeeperService.java#L196). Do not use Minecraft `/reload`. | B |
+| Restored | Set A, **Save** once, require a successful response, close, run `raidkeeper reload` again and require success. Recheck all controls against baseline. | A |
+
+Disconnect normally and close the client. Stop the disposable server cleanly. Require all dimensions saved and both processes exited cleanly. Record join, screen, Save, draft discard, disk reload, restoration and world save separately. Status equality alone cannot establish a rendered client, a successful command, a settings write or a world save.
+
+**Failure handling.** Stop at the first failed checkpoint and preserve only its stage and safe outcome. If the server accepted a change, restore A through a fresh authorized screen when safe, then verify the restoration. Record any unconfirmed restoration explicitly. Never retry a pending Save or force a stale revision. Keep settings, player identifiers, game logs and saves private. No repeat control or second native run.
+
+### Offline verification result
+
+A private read-only checker compares two distinct exact rosters and the six ordered status samples above. The private source checkpoint is `2ea4b5ff0db45cda77f34dcbef472920e7e324b7` on the handoff prerequisite `0ad073e9569780e88cede272dba2b960258f759f`. The source patch reproduced all five text files byte-for-byte. Eight automated tests passed, including both toggle directions, unexpected settings changes and invalid input rejection. The two temporary rosters passed with seven verified per side. Negative controls rejected a shared directory, an extra JAR, missing Keeper, linked Keeper, truncation and a same-length digest mismatch. The status samples were synthetic. No native pass was inferred.
+
+The following sections retain the earlier investigation in chronological context. The single-session check above is the current gate.
 
 ## Six-provider dedicated server startup passed
 
