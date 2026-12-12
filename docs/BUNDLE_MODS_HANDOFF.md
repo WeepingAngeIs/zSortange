@@ -1,8 +1,42 @@
 # Bundle Mods handoff
 
-Updated 2026-12-11 UTC. This branch contains the Bundle Mods investigation record. All proposed checks below are offline plans until separately authorized.
+Updated 2026-12-11 (UTC−06:00). This branch contains the Bundle Mods investigation record.
 
-## Offline provider comparison and next test
+## Six-provider fixture prepared locally
+
+**Offline validation passed. Native startup remains open.** The [previous handoff](https://github.com/WeepingAngeIs/zSortange/blob/6b7b2b1214670a8f1db1a790426cac6d7befb6a6/docs/BUNDLE_MODS_HANDOFF.md) identified two delivery problems. The private patch replaces the outdated catalog lookup with a fixed six-file mapping and replaces the 24-row audit with the exact six-row audit. The public workflow and the upstream catalog remain unchanged. No Actions job, game, installer or live provider download was run for this update.
+
+### Recover the private change
+
+Use the [exact experiment base](https://github.com/WeepingAngeIs/zSortange/commit/98c6494e417a9d78f96179b6722e888265b6372f) as the prerequisite. The handoff branch contains documentation only. The two private delivery files are alternatives, and neither is a public repository asset.
+
+| Identity | Verified value |
+| --- | --- |
+| Git parent | `98c6494e417a9d78f96179b6722e888265b6372f` |
+| Private local commit | `75608707e0cc70690fb672893e7565184bec794c` |
+| Result tree | `77176c44a1a742b3ee3fe2158237641282e45775` |
+| Private format-patch | `Bundle-Six-Providers.patch` · SHA-256 `02122822f6cf50c4d792e4355f45ad87c0a5a8dedf4ea03206018ca75e513f40` |
+| Private incremental Git bundle | `Bundle-Six-Providers.bundle` · SHA-256 `40e39aadd1ce5412aa9e77a7b45bdb4155e94846d40a4f8fb1324007919505d3` |
+
+The source checkout used the published Git object metadata and 11 verified fixture blobs. The original commit and tree hashes matched the remote base. The patch applied cleanly to a fresh export of the base files. A separate local Git import of the bundle against its prerequisite reproduced the exact parent, commit, tree and six changed text files. No JARs are in the change. Applying the mail patch can create a different commit ID because of the committer metadata. Compare the resulting tree or use the bundle to recover the exact commit.
+
+### Verified preparation
+
+- The [six-provider receipt below](#exact-input-receipts) matches [Keeper evidence artifact 16442873497](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442873497) by CurseForge file ID, byte count and SHA-256 for all six entries. The evidence ZIP SHA-256 and its run and commit identifiers were verified again. The [earlier binary audit](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48623839557/job/149429056314) covers the two replacements.
+- The six-row manifest has SHA-256 `9705c75f8e51e1428ba3cfda7c6367e2a7af513a4924f8c628d5b4a95891cc8b`. Both sides require the same **6 JARs and 155,141,628 bytes**. The patch maps Asymmetric Battles 1.5.5 to CF 10107731 and Raid Dens 0.14.5 to CF 10110130. The four unchanged rows and decoded public source URLs match the prior pins. Keeper, Mega Showdown, Dolphin and other product inputs are excluded.
+- The branch-specific workflow change stays private. Its sparse checkout omits the 17 packaged product inputs. Fetching defaults to offline verification. The hosted mode is gated to the isolated job. Before startup the proposed fixture rechecks staged hashes and outer IDs on both sides and rejects prior worlds or Showdown state. Seven retained helpers, including the native launcher harness, diagnostics, dependency scanner, staging and memory safeguards, remained byte-identical.
+- **10 offline tests passed** with temporary synthetic archives. They cover receipt and route mapping, manifest tampering, cache and shadow-file rejection, wrong sizes and hashes, hosted-mode refusal, two-sided staging and corruption, missing nested providers, duplicate outer IDs, stale state and workflow wiring. Shell syntax and embedded Python parsing passed.
+- **Local real-byte check stopped with 0 of 6 cached.** No fresh provider hash or live CDN response was observed here. Real JAR scanning, staging and the server/client checkpoints remain pending. The [original startup exception](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914) is still unresolved.
+
+### Offline reproduction and next gate
+
+1. From a disposable local checkout containing the prerequisite, verify the private delivery file's SHA-256. Import `refs/heads/local/six-provider-preflight` from the incremental Git bundle or apply the mail patch on a local branch at the parent. Keep this change local. The exact private instructions are in `docs/BUNDLE_SIX_OFFLINE.md`.
+2. From the checkout root with Python 3.11+ and PyYAML, run `python3 -B fixtures/backpack-history/bundle_manifest_audit.py` and `python3 -B fixtures/backpack-history/test_six_offline.py`. These are the two offline preparation checks. They require no JARs.
+3. To check an authorized local cache, use `python3 -B fixtures/backpack-history/bundle_fetch.py --offline`. Any missing or mismatched file stops the real staging path. With all six exact files available, follow the private reproduction notes for dependency scanning, staging into a new temporary directory and the preboot check. The catalog entries are verified against receipts, while network delivery remains untested.
+4. The next native gate remains the clean six-provider test below under separate authorization. Require a ready server, separate native client join, item receipt, saved world and clean exit. Preserve Minecraft 1.21.1, NeoForge 21.1.249, Java 21, default raid settings, loopback isolation, the existing heap caps and 1 GiB reserve. Retain only bounded sanitized diagnostics on failure.
+5. Only after that pass, add the [exact Keeper beta.4 JAR](#exact-input-receipts) on both sides immediately after Cobblemon. Reverify the archive and its sole inner JAR separately. The projected seven-row audit is **155,245,517 bytes** with SHA-256 `52aa8a1a5dc1466ff36bbaaf0868c964f80e1a3d5ea1ab5c9e88e6c6ec8ed366`. A separate delivery and audit change is required for this gate.
+
+## Earlier offline provider comparison and next test
 
 **2026-12-11.** The strongest lead is the Asymmetric Battles first-install bug when Mega Showdown is absent. The original dependency declarations accepted the failing roster. Changing Raid Dens alone would create two new incompatibilities. The next proposed check is a fresh six-JAR provider startup with Raid Dens **0.14.5** and Asymmetric Battles **1.5.5**, with Keeper omitted. It has **not run**. This entry records a documentation-only review.
 
@@ -65,7 +99,7 @@ The following historical rows are for comparison only. The [frozen Bundle manife
 - Independently checked the [candidate ZIP](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442938477) SHA-256 `ea2baa61b1284f3c20c6e1262df8175495ea86482fe7a11b3f605c8cb93657fc`, the sole inner JAR's hash and size, and its NeoForge dependency declarations. [Evidence ZIP 16442873497](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442873497) SHA-256 `069b978deba79bc990c84a8024a38b07b4cedaa075b42a628016b459fe9f981a` also matched. Both are tied to [Keeper commit e3ff59317d91](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/commit/e3ff59317d913a77bca2799d5e7cca02355fd213). GitHub listed expiry on **2027-01-09 UTC**. A future rebuild needs its own identity check.
 - The exact outer Kotlin for Forge 5.12.0 JAR has the table digest. Its nested `thedarkcolour.kffmod-5.12.0.jar` has SHA-256 `fffaadd2379bd43c2fc3263481b0a2abf1942d1efa053fa8946da78843de1c29`, matching both Keeper runtime receipts. Keep the outer JAR as the input. Keep the standalone Cloth Config hash even if embedded copies report the same version.
 
-### Smallest next test and actual blocker
+### Historical delivery blocker and test design
 
 1. Use the [historical six-provider shape](https://github.com/WeepingAngeIs/zSortange/blob/5f8e3937b0ec01cad403625a9c6f8bd51ee3a23c/.github/workflows/stock-occupied-recovery.yml) with **only two replacements**. Select Raid Dens 0.14.5 and Asymmetric Battles 1.5.5 as pinned above. Hold the other four rows fixed. Omit Keeper, Mega Showdown, other optional providers, the remaining Bundle targets and Dolphin. This preserves the clean no-Keeper comparison and avoids the failed pair.
 2. Verify the six hashes, sizes, declared dependencies, duplicate IDs and side placement before launch. Use a fresh disposable world and fresh Showdown state, default provider settings, loopback isolation, the existing 3 GiB server and 7 GiB client caps, 13 GiB shared limit, 1 GiB reserve and [bounded failure diagnostics](https://github.com/WeepingAngeIs/zSortange/blob/98c6494e417a9d78f96179b6722e888265b6372f/fixtures/backpack-history/bundle_join.py). Start the server first. Stop on the first failure and retain only the sanitized chain and allowed frames. Distinguish recurrence of the original callback from a different failure.
