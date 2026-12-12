@@ -2,6 +2,33 @@
 
 Updated 2026-12-11 (UTC−06:00). This branch contains the Bundle Mods investigation record.
 
+## Six-provider binary recovery
+
+**Blocked before staging.** All six historical receipts match. **0 of 6 provider binaries were recovered** for a fresh SHA-256 check. No startup, client join or save ran. The [earlier Raid Dens failure](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914) remains open. No synthetic tests were repeated.
+
+The local commit `75608707e0cc70690fb672893e7565184bec794c`, parent, tree, patch and Git bundle matched the [pinned handoff](https://github.com/WeepingAngeIs/zSortange/blob/6a0539fea5ababa2c2199be205657d725576bb1b/docs/BUNDLE_MODS_HANDOFF.md). The [Keeper dependency declarations](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/build.gradle#L345) identify the same six file IDs. The `dependencies.sha256` receipt in [artifact 16442873497](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/48624927164/artifacts/16442873497) agrees with the [six input pins](#exact-input-receipts) by file ID, byte count and SHA-256. These are the missing files under both naming conventions.
+
+| Original dependency receipt name | Required fixture filename |
+| --- | --- |
+| `cobblemon-687131-9341850.jar` | `Cobblemon-neoforge-1.8.4+1.21.1.jar` |
+| `asymmetric-battles-api-1717490-10107731.jar` | `asymmetricbattles-neoforge-1.5.5-1.21.1.jar` |
+| `cloth-config-348521-5729127.jar` | `cloth-config-15.0.140-neoforge.jar` |
+| `cobblemonraiddens-1349231-10110130.jar` | `cobblemonraiddens-neoforge-0.14.5-1.21.1.jar` |
+| `geckolib-388172-8893490.jar` | `geckolib-neoforge-1.21.1-4.9.3.jar` |
+| `kotlin-for-forge-351264-8335665.jar` | `kotlinforforge-5.12.0-all.jar` |
+
+### Artifact and cache checks
+
+- The ZIP digests for artifact 16442873497 and older artifacts [15692228774](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/47051314662/artifacts/15692228774) and [15422726453](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/actions/runs/46509969031/artifacts/15422726453) matched GitHub. All three archives contained zero JARs. The older receipts match only the four unchanged pins. The [Keeper workflow](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/.github/workflows/hosted-verification.yml#L58) uploads evidence and the separate Keeper product.
+- No provider archive surfaced in the reviewed Bundle runs or dependency artifact listings. Two saved pack exports referenced the four unchanged file IDs and contained no JAR entries. The checked local caches had no candidate bytes. The [Keeper build used Gradle caching](https://github.com/WeepingAngeIs/zRaiden-keeper-controlls/blob/e3ff59317d913a77bca2799d5e7cca02355fd213/.github/workflows/hosted-verification.yml#L37), but the GitHub connector rejected Actions cache inventory requests. Remote cache contents remain unknown.
+- GitHub returned 404 for the required zSortange ref `experiment/bundle-six-clean-start`. There were no queued, waiting or in-progress zSortange runs at the check. Hosted mode requires that ref and the `pack-custody` job. An empty queue cannot establish fixture availability or health.
+
+### Next step for the six JARs
+
+Recover only the six original JARs from an already authorized dependency cache. Match each to the [six-row receipt](#exact-input-receipts) by size and full SHA-256, including the outer Kotlin all-JAR. Copy verified bytes unchanged under the right-hand names into `fixtures/backpack-history/verified-cache/` in a disposable copy of the private commit. From its root run `python3 -B fixtures/backpack-history/bundle_fetch.py --offline`. Require six verified and zero missing or invalid before dependency scanning, two-sided staging and preboot checks. Keep the cache private.
+
+Native testing also requires an available, healthy, idle isolated fixture with this exact patch and the [existing runtime and memory guards](#offline-reproduction-and-next-gate). Keep Keeper and Mega Showdown out. Do not publish the fixture or use the older hosted roster.
+
 ## Six-provider fixture prepared locally
 
 **Offline validation passed. Native startup remains open.** The [previous handoff](https://github.com/WeepingAngeIs/zSortange/blob/6b7b2b1214670a8f1db1a790426cac6d7befb6a6/docs/BUNDLE_MODS_HANDOFF.md) identified two delivery problems. The private patch replaces the outdated catalog lookup with a fixed six-file mapping and replaces the 24-row audit with the exact six-row audit. The public workflow and the upstream catalog remain unchanged. No Actions job, game, installer or live provider download was run for this update.
