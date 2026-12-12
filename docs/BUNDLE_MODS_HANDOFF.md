@@ -2,7 +2,26 @@
 
 Updated 2026-12-11 (UTC−06:00). This branch contains the Bundle Mods investigation record.
 
+## Six-provider dedicated server startup passed
+
+**[Passed on the first and only attempt](https://github.com/WeepingAngeIs/zSortange/actions/runs/48913179284/job/150433496586).** The clean six-provider server with **Raid Dens 0.14.5 and Asymmetric Battles 1.5.5** reached readiness. The harness sent `stop`, verified the all-dimensions save message and a new `bundle_smoke/level.dat`, and required exit code 0. The combined startup and saved-shutdown step took 41 seconds. One job ran and GitHub reported zero artifacts. This supersedes the [previous binary recovery blocker](https://github.com/WeepingAngeIs/zSortange/blob/01a320e7496dbf6438001694ea325d4cc3745b77/docs/BUNDLE_MODS_HANDOFF.md#six-provider-binary-recovery).
+
+### Evidence and scope
+
+- Recovered the six [exact CurseForge files](#exact-input-receipts) from the official CDN. Every SHA-256 matched the supplied digest, the original six-row receipt and the [manifest](https://github.com/WeepingAngeIs/zSortange/blob/597373d0fe886a57529bd0dfe276b9064f556fb7/fixtures/backpack-history/bundle-manifest.jsonl). The private preparation commit `75608707e0cc70690fb672893e7565184bec794c` passed its real-byte offline checks with six verified, zero missing or invalid, and **155,141,628 bytes on each side**. Both rosters passed the required ID, duplicate outer ID and fresh world/Showdown checks.
+- Both Raid Dens and Asymmetric Battles embed Cloth Config 15.0.140. The embedded archives have the same 670 unpacked file entries by name and content. All 669 files from the standalone pin match those entries. The one extra embedded entry is nesting metadata. All six external JARs were kept unchanged.
+- [Run 48913179284, attempt 1](https://github.com/WeepingAngeIs/zSortange/actions/runs/48913179284/job/150433496586) used the [server-only workflow](https://github.com/WeepingAngeIs/zSortange/blob/597373d0fe886a57529bd0dfe276b9064f556fb7/.github/workflows/bundle-required-deps-native.yml) at [`597373d0fe88`](https://github.com/WeepingAngeIs/zSortange/commit/597373d0fe886a57529bd0dfe276b9064f556fb7) on one public `ubuntu-24.04` runner. This narrower variant kept the pinned manifest, used only [official CurseForge downloads](https://github.com/WeepingAngeIs/zSortange/blob/597373d0fe886a57529bd0dfe276b9064f556fb7/fixtures/backpack-history/bundle_manifest_audit.py) for the six providers, and omitted client launch. The runner independently rechecked all six sizes and digests, both staged rosters and the clean preboot state. Minecraft 1.21.1, NeoForge 21.1.249 and Java 21 passed setup.
+- The [dedicated server](https://github.com/WeepingAngeIs/zSortange/blob/597373d0fe886a57529bd0dfe276b9064f556fb7/fixtures/backpack-history/bundle_join.py) used default raid settings, a fresh disposable world, isolated loopback, a 3 GiB heap cap, the original 13 GiB scope cap and a 1 GiB reserve. Keeper, Mega Showdown and the rest of the pack were absent. No provider JAR, game log, config or world was committed or uploaded as an artifact.
+
+### Interpretation and next gate
+
+The [older six-provider control](https://github.com/WeepingAngeIs/zSortange/actions/runs/48408252326/job/148676405634) failed before readiness. The updated pair passed this checkpoint with the four other pins held fixed. The [24-JAR Raid Dens callback failure](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914) did not recur in this six-provider startup. Both provider versions changed together, so the result cannot identify which change mattered or establish that the 24-JAR roster works.
+
+No client started. The next distinct check is a separate native client joining the same six-provider server, receiving the test item and exiting cleanly with a saved world. Keep the exact six hashes, fresh state, loopback and memory guards. Leave Keeper beta.4 for the subsequent seven-JAR gate. Do not repeat the startup-only run.
+
 ## Six-provider binary recovery
+
+> Historical result, superseded by the [successful six-provider startup](#six-provider-dedicated-server-startup-passed).
 
 **Blocked before staging.** All six historical receipts match. **0 of 6 provider binaries were recovered** for a fresh SHA-256 check. No startup, client join or save ran. The [earlier Raid Dens failure](https://github.com/WeepingAngeIs/zSortange/actions/runs/48437785512/job/148781069914) remains open. No synthetic tests were repeated.
 
