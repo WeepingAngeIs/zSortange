@@ -1,38 +1,71 @@
-"""Audit the exact 16 Bundle Mods, Dolphin and required pinned providers."""
+"""Offline identity and fresh-directory checks for the six-provider comparison."""
+import argparse
 import hashlib
 import json
-import re
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "bundle-manifest.jsonl"
-EXPECTED_MANIFEST_SHA256 = "2d759a5afc4d4368731de06116dc6a02dbdad9d9a89b80db191db6ee14da8321"
+EXPECTED_MANIFEST_SHA256 = "9705c75f8e51e1428ba3cfda7c6367e2a7af513a4924f8c628d5b4a95891cc8b"
+EXPECTED_BYTES = 155141628
+
+# Official CurseForge file IDs in manifest order.
+SOURCES = {
+    "Cobblemon-neoforge-1.8.4+1.21.1.jar": 9341850,
+    "asymmetricbattles-neoforge-1.5.5-1.21.1.jar": 10107731,
+    "cloth-config-15.0.140-neoforge.jar": 5729127,
+    "cobblemonraiddens-neoforge-0.14.5-1.21.1.jar": 10110130,
+    "geckolib-neoforge-1.21.1-4.9.3.jar": 8893490,
+    "kotlinforforge-5.12.0-all.jar": 8335665,
+}
+
+
+def source_urls(name):
+    folder, number = divmod(SOURCES[name], 1000)
+    leaf = quote(name, safe="")
+    return (f"https://mediafilez.forgecdn.net/files/{folder}/{number}/{leaf}",)
+
+
+def audited_rows(manifest=MANIFEST):
+    payload = manifest.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != EXPECTED_MANIFEST_SHA256:
+        raise SystemExit("Manifest does not match the six-provider receipt")
+    rows = [json.loads(line) for line in payload.decode("utf-8").splitlines()]
+    if len(rows) != 6 or tuple(row["filename"] for row in rows) != tuple(SOURCES):
+        raise SystemExit("Catalog coverage or order differs from the six-provider receipt")
+    if len({row["sha256"] for row in rows}) != 6 or len(set(SOURCES.values())) != 6:
+        raise SystemExit("Duplicate digest or source file ID")
+    if any(row["sides"] != ["client", "server"] for row in rows):
+        raise SystemExit("All six providers must be present on both sides")
+    if sum(row["bytes"] for row in rows) != EXPECTED_BYTES:
+        raise SystemExit("Six-provider byte total differs from the receipt")
+    return rows
+
+
+def check_preboot(scratch, manifest=MANIFEST):
+    from bundle_verify import verify
+
+    audited_rows(manifest)
+    for side, folder in (("server", "pack249-server"), ("client", "pack249-client-native")):
+        root = scratch / folder
+        for name in ("showdown", "bundle_smoke", "saves"):
+            path = root / name
+            if path.is_symlink() or path.exists():
+                raise SystemExit(f"{side}: unexpected prior Showdown or world state")
+        verify(manifest, side, root / "mods")
+    print("Verified both staged rosters and clean Showdown and world directories")
 
 
 def main():
-    payload = MANIFEST.read_bytes()
-    if hashlib.sha256(payload).hexdigest() != EXPECTED_MANIFEST_SHA256:
-        raise SystemExit("Required-dependency manifest differs from the reviewed exact closure")
-    rows = [json.loads(line) for line in payload.decode("utf-8").splitlines()]
-    names = [row["filename"] for row in rows]
-    digests = [row["sha256"] for row in rows]
-    if len(rows) != 24 or len(set(names)) != 24 or len(set(digests)) != 24:
-        raise SystemExit("Required closure must contain 24 unique file and digest pins")
-    for row in rows:
-        if Path(row["filename"]).name != row["filename"]:
-            raise SystemExit("Unexpected manifest filename")
-        if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) or not isinstance(row["bytes"], int) or row["bytes"] <= 0:
-            raise SystemExit("Required closure contains an invalid size or digest")
-        if not isinstance(row["sides"], list) or not row["sides"] or not set(row["sides"]) <= {"client", "server"} or len(row["sides"]) != len(set(row["sides"])):
-            raise SystemExit("Required closure contains an unsupported or duplicate side label")
-    client = [row for row in rows if "client" in row["sides"]]
-    server = [row for row in rows if "server" in row["sides"]]
-    if (len(client), len(server)) != (23, 22):
-        raise SystemExit("Required closure does not match its reviewed side counts")
-    total = sum(row["bytes"] for row in rows)
-    if total != 170504964:
-        raise SystemExit("Required closure byte total differs from the reviewed pins")
-    print(f"Required-closure manifest passed: 16 Bundle Mods plus Dolphin; 7 pinned providers; {len(rows)} unique JARs; client={len(client)}; server={len(server)}; unique_bytes={total}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preboot", type=Path, metavar="SCRATCH")
+    args = parser.parse_args()
+    if args.preboot is not None:
+        check_preboot(args.preboot.resolve(strict=True))
+    else:
+        audited_rows()
+        print(f"Six-provider receipt passed: 6 unique files, client=6, server=6, bytes={EXPECTED_BYTES}")
 
 
 if __name__ == "__main__":
